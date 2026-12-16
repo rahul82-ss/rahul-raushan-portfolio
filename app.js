@@ -7,16 +7,61 @@ function link(parent,label,url){
  const a=add(parent,'a',label+'','outline');a.href=url;a.target='_blank';a.rel='noopener'
 }
 try{root.classList.toggle('dark',localStorage.theme==='dark')}catch{}
-$('#theme').onclick=()=>{const dark=root.classList.toggle('dark');try{localStorage.theme=dark?'dark':'light'}catch{}}
-$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
-$('nav').onclick=()=>{$('nav').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}
-function highlightSection(){let current='#home';for(const s of document.querySelectorAll('section:not([hidden])'))if(s.getBoundingClientRect().top<innerHeight*.55)current='#'+s.id
- if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)current='#contact'
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===current))}
+const themeButton=$('#theme')
+function syncTheme(){
+ themeButton.setAttribute('aria-label',root.classList.contains('dark')?'Switch to light mode':'Switch to dark mode')
+}
+syncTheme()
+themeButton.onclick=()=>{
+ const dark=root.classList.toggle('dark')
+ syncTheme()
+ try{localStorage.theme=dark?'dark':'light'}catch{}
+}
+
+const menu=$('#menu'),nav=$('nav')
+function setMenu(open){
+ nav.classList.toggle('open',open)
+ menu.setAttribute('aria-expanded',String(open))
+ if(open)nav.querySelector('a').focus({preventScroll:true})
+}
+menu.onclick=()=>setMenu(!nav.classList.contains('open'))
+nav.onclick=()=>setMenu(false)
+document.addEventListener('click',event=>{
+ if(!nav.contains(event.target)&&!menu.contains(event.target))setMenu(false)
+})
+document.addEventListener('focusin',event=>{
+ if(!event.target.closest('header'))setMenu(false)
+})
+addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&nav.classList.contains('open')){
+  setMenu(false)
+  menu.focus()
+ }
+})
+addEventListener('resize',()=>{if(innerWidth>800)setMenu(false)})
+
+const sections=document.querySelectorAll('main section')
+const navLinks=nav.querySelectorAll('a')
+let activeHash
+function highlightSection(){
+ let hash='#home'
+ for(const section of sections){
+  if(!section.hidden&&section.getBoundingClientRect().top<innerHeight*.45)hash='#'+section.id
+ }
+ if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)hash='#contact'
+ if(hash===activeHash)return
+ activeHash=hash
+ for(const link of navLinks){
+  const active=link.hash===hash
+  link.classList.toggle('active',active)
+  if(active)link.setAttribute('aria-current','location')
+  else link.removeAttribute('aria-current')
+ }
+}
 addEventListener('scroll',highlightSection,{passive:true})
+addEventListener('resize',highlightSection)
 addEventListener('load',highlightSection)
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('nav').classList.contains('open')){$('#menu').click();$('#menu').focus()}})
-if(d.name){$('#name').textContent=d.name;document.title=d.name+' | Portfolio'}
+if(d.name)$('#name').textContent=d.name
 if(d.title)$('#label').textContent=d.title
 if(d.summary)$('#summary').textContent=d.intro||d.summary
 if(d.portrait){
@@ -92,10 +137,11 @@ for(const work of d.showcase||[]){
 $('#credit').textContent='© '+new Date().getFullYear()+' '+(d.name||'Portfolio preview')
 const dialog=$('dialog'),detail=$('#detail')
 $('#close').onclick=()=>dialog.close()
-function show(title){detail.replaceChildren();add(detail,'h3',title);dialog.showModal()}
+function show(title){detail.replaceChildren();add(detail,'h3',title).id='dialog-title';dialog.showModal();dialog.scrollTop=0}
 const groups=['projects','experience','internships','education','certifications','achievements']
 const heading=k=>k==='internships'?'Internships and training':k==='certifications'?'Certifications and competitions':k==='achievements'?'School sports and leadership':k[0].toUpperCase()+k.slice(1)
 function references(parent,item){
+ if(!Object.keys(item.links||{}).length)return
  const row=add(parent,'div','','actions')
  for(const [label,url] of Object.entries(item.links||{}))link(row,label,url)
 }
@@ -126,7 +172,7 @@ for(const key of groups.slice(1))if(d[key].length){
  if(item.certificate){
  const a=add(block,'a','View certificate (PDF)','outline')
  a.href='assets/certificates/'+item.certificate+'.pdf'
- a.target='_blank';a.rel='noopener';a.style.display='inline-block';a.style.marginBottom='24px'
+ a.setAttribute('aria-label','View certificate (PDF) for '+item.name);a.target='_blank';a.rel='noopener';a.style.display='inline-block';a.style.marginBottom='24px'
  }}
 }
 const contactInfo=document.createElement('div')
@@ -142,7 +188,23 @@ if(d.email){
  if(navigator.clipboard)add($('#links'),'button','Copy email','outline').onclick=async e=>{
  const b=e.target;try{await navigator.clipboard.writeText(d.email);b.textContent='Copied'}catch{b.textContent='Please select the address'}}
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
-function loadScript(src){return new Promise((resolve,reject)=>{const s=add(document.body,'script');s.onload=resolve;s.onerror=reject;s.src=src})}
+const scripts=new Map()
+function loadScript(src){
+ if(!scripts.has(src)){
+  scripts.set(src,new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src=src
+   script.onload=()=>resolve()
+   script.onerror=()=>{
+    scripts.delete(src)
+    script.remove()
+    reject(new Error('Download unavailable. Check your connection and try again.'))
+   }
+   document.head.append(script)
+  }))
+ }
+ return scripts.get(src)
+}
 const form=$('form'),cfg=d.emailjs
 if(cfg.service&&cfg.template&&cfg.publicKey){
  form.hidden=false
@@ -179,16 +241,28 @@ function resume(){
  const row=add(detail,'div','','actions')
  const btn=add(row,'button','Download PDF ↓','solid')
  const preview=add(row,'button','Preview A4','outline')
+ const feedback=add(detail,'output')
+ feedback.setAttribute('role','status')
  for(const b of [btn,preview])b.onclick=async()=>{
+ const hadPreview=preview.disabled
+ btn.disabled=preview.disabled=true
+ feedback.value='Preparing PDF…'
  try{
  if(!window.jspdf)await loadScript('jspdf.umd.min.js')
+ if(!dialog.open||!row.isConnected)return
  const pdf=makePDF()
+ feedback.value=''
  if(b===btn)pdf.save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
  else{preview.disabled=true;const url=URL.createObjectURL(pdf.output('blob'))
  const f=add(detail,'iframe');f.title='A4 résumé';f.src=url
  const a=add(detail,'a','Open PDF');a.href=url;a.target='_blank'
  dialog.onclose=()=>URL.revokeObjectURL(url)}
- }catch(err){add(detail,'p',err.message||'PDF unavailable')}
+ }catch(err){
+  feedback.value=err.message||'PDF unavailable'
+ }finally{
+  btn.disabled=false
+  preview.disabled=hadPreview||!!row.parentElement?.querySelector('iframe')
+ }
  }
 }
 document.querySelectorAll('.resume').forEach(b=>b.onclick=resume)

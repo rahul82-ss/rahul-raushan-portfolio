@@ -1,4 +1,4 @@
-@font-face{font-family:Manrope;src:url(font.woff2)}
+@font-face{font-family:Manrope;src:url(font.woff2);font-display:swap}
 *{box-sizing:border-box}
 html{--paper:#f8f8f4;--ink:#141518;--blue:#2547ee;--line:#16162130;--muted:#555862;scroll-padding-top:86px}
 html.dark{--paper:#111218;--ink:#fafafa;--blue:#91aaff;--line:#ffffff35;--muted:#c1c3cd;color-scheme:dark}
@@ -224,3 +224,13 @@ html body :is(button:not(.zoom),.outline,.solid,.status):active{
 #contact form button{justify-self:start;font-size:16px}
 #contact form button:disabled{opacity:.65;cursor:wait}
 @media(min-width:760px){#contact form label:nth-child(-n+2){grid-column:auto}}
+
+.skip{position:fixed;top:8px;left:8px;z-index:10;padding:12px;background:var(--paper);transform:translateY(-150%)}
+.skip:focus{transform:none}
+#home:focus{outline:none}
+#detail output{display:block;margin-top:12px}
+#detail output:empty{display:none}
+#detail button:disabled{opacity:.6;cursor:default}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:800px){nav.open{max-height:70vh;overflow:auto}}
+#bio article > strong{display:block}
