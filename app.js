@@ -309,49 +309,9 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
   }
  }
 }
-function resume(){
- show('Résumé')
- if(!d.name||!(d.summary||d.skills.length||groups.some(k=>d[k].length))){
- add(detail,'p','Waiting for your name and profile details. The A4 PDF will be available once these are added.');return}
- const row=add(detail,'div','','actions')
- const btn=add(row,'button','Download PDF ↓','solid')
- const preview=add(row,'button','Preview A4','outline')
- const feedback=add(detail,'output')
- feedback.setAttribute('role','status')
- for(const b of [btn,preview])b.onclick=async()=>{
- const hadPreview=preview.disabled
- btn.disabled=preview.disabled=true
- feedback.value='Preparing PDF…'
- try{
- if(!window.jspdf)await loadScript('jspdf.umd.min.js')
- if(!dialog.open||!row.isConnected)return
- const pdf=makePDF()
- feedback.value=''
- if(b===btn)pdf.save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
- else{preview.disabled=true;const url=URL.createObjectURL(pdf.output('blob'))
- const f=add(detail,'iframe');f.title='A4 résumé';f.src=url
- const a=add(detail,'a','Open PDF');a.href=url;a.target='_blank';a.rel='noopener'
- dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})}
- }catch(err){
-  feedback.value=err.message||'PDF unavailable'
- }finally{
-  btn.disabled=false
-  preview.disabled=hadPreview||!!row.parentElement?.querySelector('iframe')
- }
- }
-}
-document.querySelectorAll('.resume').forEach(b=>b.onclick=resume)
-function makePDF(){
- for(const size of [11,10,9]){
- const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});let y=46
- function line(value,n=size,bold=false,url){
- if(!value)return
- if(/[^\x20-\x7e\n]/.test(value))throw Error('Use English ASCII résumé text or embed a matching font first.')
- pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(n);pdf.setTextColor(url?'#2347cb':'#151620')
- for(const t of pdf.splitTextToSize(value,510)){if(url)pdf.textWithLink(t,42,y,{url});else pdf.text(t,42,y);y+=n*1.25}
- }
+// Both views use the same sections, links and short descriptions.
+function renderResume(line,section,size,gap=()=>{}){
  function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
- function section(title){y+=9;line(title.toUpperCase(),size+1,true)}
  line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls(d)
  if(d.summary){section('Summary');line(d.summary)}
  if(d.skills.length){section('Technical skills');for(const s of d.skills)line(s.category+' - '+s.description)}
@@ -361,8 +321,57 @@ function makePDF(){
  if(['internships','certifications','achievements'].includes(key)){
   line(item.name+' - '+(item.short||item.description));urls(item);continue
  }
- line(item.name,size,true,item.url);line(item.short||item.description);line(item.tools);urls(item);y+=3}
+ line(item.name,size,true,item.url);line(item.short||item.description);line(item.tools);urls(item);gap()}
  }
+}
+
+function resume(){
+ show('Resume')
+ const toolbar=add(detail,'div','','resume-tools')
+ const download=add(toolbar,'button','Download PDF ↓','solid')
+ const feedback=add(toolbar,'output')
+ feedback.setAttribute('role','status')
+ const page=add(detail,'div','','resume-sheet')
+ page.tabIndex=0;page.setAttribute('role','region');page.setAttribute('aria-label','Resume content')
+ function text(value,size,bold,url){
+  if(!value)return
+  const node=add(page,bold?'strong':'p')
+  if(size===21)node.className='resume-name'
+  if(url&&/^(https:\/\/|mailto:)/i.test(url)){
+   const anchor=add(node,'a',value.split(' - https://')[0])
+   anchor.href=url
+   anchor.target='_blank'
+   anchor.rel='noopener noreferrer'
+  }else node.textContent=value
+ }
+ renderResume(text,title=>add(page,'h4',title),11)
+ download.onclick=async()=>{
+  download.disabled=true
+  feedback.value='Preparing PDF…'
+  try{
+   if(!window.jspdf)await loadScript('jspdf.umd.min.js')
+   if(!dialog.open||!toolbar.isConnected)return
+   makePDF().save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
+   feedback.value=''
+  }catch{
+   feedback.value='PDF download unavailable. Check your connection and try again.'
+  }finally{
+   download.disabled=false
+  }
+ }
+}
+document.querySelectorAll('.resume').forEach(b=>b.onclick=resume)
+function makePDF(){
+ for(const size of [11,10,9]){
+ const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});let y=46
+ function line(value,n=size,bold=false,url){
+ if(!value)return
+ if(/[^\x20-\x7e\n]/.test(value))throw Error('Use English ASCII resume text or embed a matching font first.')
+ pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(n);pdf.setTextColor(url?'#2347cb':'#151620')
+ for(const t of pdf.splitTextToSize(value,510)){if(url)pdf.textWithLink(t,42,y,{url});else pdf.text(t,42,y);y+=n*1.25}
+ }
+ function section(title){y+=9;line(title.toUpperCase(),size+1,true)}
+ renderResume(line,section,size,()=>{y+=3})
  if(y<818)return pdf
  }
  throw Error('One page exceeded. Shorten descriptions or select fewer entries.')

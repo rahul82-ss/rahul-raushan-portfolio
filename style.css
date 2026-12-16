@@ -43,7 +43,6 @@ article:nth-child(even) .cover{background:repeating-radial-gradient(circle at 78
 dialog{background:var(--paper);color:inherit;border:0;border-radius:18px;width:min(92%,760px);padding:26px}
 dialog::backdrop{background:#080a1c99}
 #close{float:right}
-iframe{border:0;width:100%;height:60vh}
 input,textarea{display:block;font:inherit;width:100%;margin:15px 0;padding:16px}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(max-width:800px){
@@ -285,3 +284,19 @@ html:not(.ready) h1 a{pointer-events:none}
 .stage:has(.media-error){display:grid;place-content:center;justify-items:center}
 .stage .media-error{color:white}
 .stage .media-error + button{color:#142047;background:white}
+
+/* Read directly on small screens, independent of PDF viewer support. */
+dialog:has(.resume-sheet){max-height:88vh;max-height:88dvh;overflow:hidden;display:flex;flex-direction:column}
+dialog:not([open]):has(.resume-sheet){display:none}
+dialog:has(.resume-sheet) #close{position:absolute;right:18px;top:16px}
+#detail:has(.resume-sheet){display:flex;flex-direction:column;min-height:0}
+#detail:has(.resume-sheet) h3{margin:0 50px 15px 0;font-style:normal;text-decoration:none}
+.resume-tools{margin:0 0 16px}
+.resume-tools button{font-size:15px;padding:11px 18px}
+.resume-sheet{overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,32px);border:1px solid #d7dff0;background:#fff;color:#182545;border-radius:14px;overflow-wrap:anywhere;font:15px/1.55 Manrope,Arial,sans-serif}
+.resume-sheet p{font:inherit;color:inherit;margin:3px 0;max-width:none}
+.resume-sheet strong{display:block;margin-top:14px}
+.resume-sheet .resume-name{font:650 26px/1.2 Space,Arial,sans-serif;margin:0 0 6px}
+.resume-sheet a{color:#274ea8;text-decoration:underline;text-underline-offset:3px}
+.resume-sheet h4{color:#304fa0;border-bottom:1px solid #d9e1f6;margin:24px 0 10px;padding-bottom:6px;font-size:17px}
+@media(max-width:520px){dialog:has(.resume-sheet){padding:18px 12px 12px} .resume-sheet{font-size:14px}}
