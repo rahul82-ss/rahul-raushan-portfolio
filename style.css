@@ -274,3 +274,14 @@ h1 img{transform-origin:55% 80%}
  #cards #portfolio-project img{grid-row:1/5;grid-column:1;margin:0}
  #portfolio-project button{justify-self:start}
 }
+
+/* Keep a working contact route when optional scripts fail. */
+html:not(.ready) :is(#theme,#menu,nav,.intro .actions,#work,#about,.skip){display:none}
+html:not(.ready) h1 a{pointer-events:none}
+#fallback a,#direct{color:var(--blue);text-decoration:underline}
+#links .manual-copy[hidden]{display:none}
+#links .manual-copy{flex-basis:100%;min-width:0}
+#contact .privacy{font-size:14px;margin:0;line-height:1.6}
+.stage:has(.media-error){display:grid;place-content:center;justify-items:center}
+.stage .media-error{color:white}
+.stage .media-error + button{color:#142047;background:white}

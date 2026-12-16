@@ -1,3 +1,4 @@
+if (typeof profile !== 'undefined') {
 const $=s=>document.querySelector(s), d=profile, root=document.documentElement
 function add(parent,tag,value='',cls=''){
  const e=document.createElement(tag);e.textContent=value;e.className=cls;parent.append(e);return e
@@ -84,10 +85,11 @@ for(const work of d.showcase||[]){
  prev.setAttribute('aria-label','Previous slide in '+work.title)
  next.setAttribute('aria-label','Next slide in '+work.title)
  add(card,'p',work.description)
- let pos=0,start
+ let pos=0,start,near
  function display(delta){
   pos=(pos+delta+work.slides.length)%work.slides.length
   const item=work.slides[pos]
+  near?.disconnect()
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
   if(item.video){
@@ -96,7 +98,7 @@ for(const work of d.showcase||[]){
    const poster=()=>{video.poster="assets/work/photo1.webp"}
    if(delta||!window.IntersectionObserver)poster()
    else{
-    const near=new IntersectionObserver(([entry])=>{
+    near=new IntersectionObserver(([entry])=>{
      if(entry.isIntersecting){poster();near.disconnect()}
     },{rootMargin:"300px"})
     near.observe(video)
@@ -112,6 +114,12 @@ for(const work of d.showcase||[]){
   }else{
    const zoom=add(stage,'button','','zoom')
    const img=add(zoom,'img')
+   img.onerror=()=>{
+    if(!stage.contains(img))return
+    stage.replaceChildren()
+    add(stage,'p','Image unavailable.','media-error')
+    add(stage,'button','Retry image','outline').onclick=()=>display(0)
+   }
    img.loading='lazy';img.alt=item.label;img.src=item.image
    zoom.setAttribute('aria-label','Enlarge '+item.label)
    zoom.onclick=()=>{show(item.label);const big=add(detail,'img','','large');big.alt=item.label;big.src=item.image}
@@ -126,10 +134,16 @@ for(const work of d.showcase||[]){
   e.preventDefault();display(e.key==='ArrowLeft'?-1:1)
   if(!card.contains(document.activeElement))next.focus()
  }
- stage.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null}
+ stage.ontouchcancel=()=>{start=null}
+ stage.ontouchstart=e=>{
+  const touch=e.touches[0]
+  const inControls=e.target.tagName==='VIDEO'&&touch.clientY>stage.getBoundingClientRect().bottom-72
+  start=!inControls&&e.touches.length===1?touch:null
+ }
  stage.ontouchend=e=>{
   if(!start)return
   const x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
+  start=null
   if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.5)display(x<0?1:-1)
  }
  display(0)
@@ -137,6 +151,7 @@ for(const work of d.showcase||[]){
 $('#credit').textContent='© '+new Date().getFullYear()+' '+(d.name||'Portfolio preview')
 const dialog=$('dialog'),detail=$('#detail')
 $('#close').onclick=()=>dialog.close()
+dialog.addEventListener('close',()=>{if(!dialog.open)detail.replaceChildren()})
 function show(title){detail.replaceChildren();add(detail,'h3',title).id='dialog-title';dialog.showModal();dialog.scrollTop=0}
 const groups=['projects','experience','internships','education','certifications','achievements']
 const heading=k=>k==='internships'?'Internships and training':k==='certifications'?'Certifications and competitions':k==='achievements'?'School sports and leadership':k[0].toUpperCase()+k.slice(1)
@@ -151,7 +166,7 @@ for(const item of d.projects){
  if(item.image){const img=add(a,'img');img.alt=item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
  if(item.tools)add(a,'small',item.tools)
  const title=add(a,'h3')
- if(item.url){
+ if(item.url&&/^https:\/\//i.test(item.url)){
   a.id='portfolio-project'
   a.tabIndex=-1
   const live=add(title,'a',item.name)
@@ -190,7 +205,7 @@ $('#links').before(contactInfo)
 if(d.location)add(contactInfo,'strong',d.location)
 if(d.languages?.length)add(contactInfo,'p','Languages: '+d.languages.join(' and '))
 if(d.availability)add(contactInfo,'p',d.availability)
-if(d.links.LinkedIn){
+if(/^https:\/\/www\.linkedin\.com\/in\//i.test(d.links.LinkedIn)){
  for(const parent of [$('.intro .actions'),$('#links')]){
   const linkedin=add(parent,'a','','outline linkedin')
   linkedin.href=d.links.LinkedIn
@@ -213,17 +228,47 @@ if(d.email){
   <path fill="#c5221f" d="M0 4.6V3.8A2.8 2.8 0 0 1 4.5 2v6Z"/>
   <path fill="#fbbc04" d="M24 4.6v-.8A2.8 2.8 0 0 0 19.5 2v6Z"/>
  </svg>`
- if(navigator.clipboard)add($('#links'),'button','Copy email','outline').onclick=async e=>{
- const b=e.target;try{await navigator.clipboard.writeText(d.email);b.textContent='Copied'}catch{b.textContent='Please select the address'}}
+ const copy=add($('#links'),'button','Copy email','outline')
+ const address=add($('#links'),'input','','manual-copy')
+ address.value=d.email
+ address.readOnly=true
+ address.setAttribute('aria-label','Email address to copy')
+ address.hidden=true
+ let reset
+ copy.onclick=async()=>{
+  clearTimeout(reset)
+  try{
+   await navigator.clipboard.writeText(d.email)
+   address.hidden=true
+   copy.textContent='Copied'
+  }catch{
+   address.hidden=false
+   address.focus()
+   address.select()
+   copy.textContent='Copy manually'
+  }
+  reset=setTimeout(()=>{copy.textContent='Copy email'},2200)
+ }
+ $('#direct').remove()
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
 const scripts=new Map()
+async function bounded(task,delay){
+ let timer
+ try{
+  return await Promise.race([task,new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(new Error('Request timed out. Please try again.')),delay)
+  })])
+ }finally{clearTimeout(timer)}
+}
 function loadScript(src){
  if(!scripts.has(src)){
   scripts.set(src,new Promise((resolve,reject)=>{
    const script=document.createElement('script')
    script.src=src
-   script.onload=()=>resolve()
+   const timer=setTimeout(()=>script.onerror(),12000)
+   script.onload=()=>{clearTimeout(timer);resolve()}
    script.onerror=()=>{
+    clearTimeout(timer)
     scripts.delete(src)
     script.remove()
     reject(new Error('Download unavailable. Check your connection and try again.'))
@@ -241,6 +286,7 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
  form.onsubmit=async e=>{
   e.preventDefault()
   if(send.disabled||form.elements.website.value)return
+  if(!form.reportValidity())return
   for(const field of form.querySelectorAll('[required]')){
    field.value=field.value.trim()
    if(!field.value){field.setCustomValidity('Please fill out this field.');field.reportValidity();return}
@@ -250,12 +296,13 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
   fields.forEach(field=>field.readOnly=true)
   notice.value='Sending…'
   try{
+   if(!navigator.onLine)throw new Error('Offline')
    if(!window.emailjs)await loadScript('email.min.js')
-   await emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}})
+   await bounded(emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}}),20000)
    form.reset()
    notice.value='Message sent. Thank you!'
   }catch(error){
-   notice.value=error?.status===429?'Please wait 10 seconds before trying again.':'Could not confirm sending. Please use the email link above.'
+   notice.value=!navigator.onLine?'You are offline. Reconnect and try again.':error?.status===429?'Please wait 10 seconds before trying again.':'Could not confirm sending. Please use the email link above.'
   }finally{
    fields.forEach(field=>field.readOnly=false)
    send.disabled=false
@@ -283,8 +330,8 @@ function resume(){
  if(b===btn)pdf.save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
  else{preview.disabled=true;const url=URL.createObjectURL(pdf.output('blob'))
  const f=add(detail,'iframe');f.title='A4 résumé';f.src=url
- const a=add(detail,'a','Open PDF');a.href=url;a.target='_blank'
- dialog.onclose=()=>URL.revokeObjectURL(url)}
+ const a=add(detail,'a','Open PDF');a.href=url;a.target='_blank';a.rel='noopener'
+ dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true})}
  }catch(err){
   feedback.value=err.message||'PDF unavailable'
  }finally{
@@ -321,6 +368,8 @@ function makePDF(){
  throw Error('One page exceeded. Shorten descriptions or select fewer entries.')
 }
 // Animate each block once. Content stays readable without JavaScript or motion.
+$('#fallback').remove()
+document.documentElement.classList.add('ready')
 if(window.gsap && window.IntersectionObserver){
  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', context=>{
   context.add('rise',node=>{
@@ -350,3 +399,5 @@ document.addEventListener('click',event=>{
  control.animate([{scale:'.93'},{scale:'1.035',offset:.65},{scale:'1'}],
   {duration:260,easing:'ease-out'})
 },true)
+
+}
