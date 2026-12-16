@@ -1,5 +1,18 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+  // Reset only reloads, preserving shared section links and back/forward navigation.
+  const navigationEntry = performance.getEntriesByType('navigation')[0]
+  if (navigationEntry ? navigationEntry.type === 'reload' : performance.navigation?.type === 1) {
+    const previousMode = history.scrollRestoration
+    if (previousMode) history.scrollRestoration = 'manual'
+    if (location.hash) history.replaceState(history.state, '', location.href.split('#')[0])
+    window.addEventListener('pageshow', () => requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      if (previousMode) history.scrollRestoration = previousMode
+    }), { once: true })
+  }
+</script>
 <link rel="icon" href="assets/rr.svg"><title>Rahul Raushan | Software Development &amp; AI Portfolio</title>
 <meta name="description" content="Rahul Raushan, BCA graduate in Patna. Explore software projects, AI tools, creative campaigns and a downloadable résumé.">
 <link rel="canonical" href="https://rahul82-ss.github.io/rahul-raushan-portfolio/">
