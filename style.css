@@ -248,3 +248,29 @@ body:has(dialog[open]){overflow:hidden}
  .intro .actions :is(.solid,.resume){padding-inline:9px;gap:5px}
  #links{gap:8px}
 }
+
+/* The folder and word settle together without moving surrounding text. */
+h1 a{display:inline-block}
+h1 img{transform-origin:55% 80%}
+@media(prefers-reduced-motion:no-preference){
+ h1 img,h1 a{animation:folio-word 950ms cubic-bezier(.22,.75,.25,1) both}
+ h1 img{animation-name:folio-folder}
+}
+@keyframes folio-word{
+ 0%{opacity:0;transform:translate(.38em,.16em);clip-path:inset(0 100% 0 -5%)}
+ 64%{opacity:1;transform:translateX(-.025em);clip-path:inset(-10%)}
+ 100%{opacity:1;transform:none;clip-path:inset(-10%)}
+}
+@keyframes folio-folder{
+ 0%{opacity:0;transform:translate(-.38em,.22em) rotate(-26deg) scale(.62)}
+ 48%{opacity:1;transform:translate(.035em,-.05em) rotate(7deg) scale(1.06)}
+ 74%{transform:rotate(-3deg) scale(.98)}
+ 100%{opacity:1;transform:none}
+}
+#portfolio-project h3 a{color:var(--blue);text-decoration:underline;text-underline-offset:.15em;text-decoration-thickness:2px}
+#portfolio-project h3 a:after{content:"";display:inline-block;width:.37em;height:.37em;margin:0 0 .12em .3em;border-top:2px solid;border-right:2px solid;background:linear-gradient(135deg,transparent 44%,currentColor 45% 56%,transparent 57%)}
+@media(min-width:801px){
+ #cards #portfolio-project{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-content:center;column-gap:clamp(22px,4vw,58px);align-items:center}
+ #cards #portfolio-project img{grid-row:1/5;grid-column:1;margin:0}
+ #portfolio-project button{justify-self:start}
+}

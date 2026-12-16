@@ -150,7 +150,17 @@ for(const item of d.projects){
  const a=add($('#cards'),'article')
  if(item.image){const img=add(a,'img');img.alt=item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
  if(item.tools)add(a,'small',item.tools)
- add(a,'h3',item.name);add(a,'p',item.description)
+ const title=add(a,'h3')
+ if(item.url){
+  a.id='portfolio-project'
+  a.tabIndex=-1
+  const live=add(title,'a',item.name)
+  live.href=item.url
+  live.target='_blank'
+  live.rel='noopener noreferrer'
+  live.title='Open live portfolio in a new tab'
+ }else title.textContent=item.name
+ add(a,'p',item.description)
  if(item.details) add(a,'button','View details','outline').onclick=()=>{show(item.name);add(detail,'p',item.details||item.description);if(item.tools)add(detail,'p',item.tools);references(detail,item)}
  references(a,item)
 }
@@ -304,7 +314,7 @@ function makePDF(){
  if(['internships','certifications','achievements'].includes(key)){
   line(item.name+' - '+(item.short||item.description));urls(item);continue
  }
- line(item.name,size,true);line(item.short||item.description);line(item.tools);urls(item);y+=3}
+ line(item.name,size,true,item.url);line(item.short||item.description);line(item.tools);urls(item);y+=3}
  }
  if(y<818)return pdf
  }
@@ -327,7 +337,7 @@ if(window.gsap && window.IntersectionObserver){
     if(!entry.target.matches(':focus-within'))context.rise(entry.target)
    }
   })
-  document.querySelectorAll('.intro,.schedule,section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
+  document.querySelectorAll('.identity,#summary,.intro .actions,.schedule,section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
   return ()=>observer.disconnect()
  })
 }
