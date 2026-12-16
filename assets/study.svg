@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 400">
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#fff" opacity=".25"/></pattern></defs>
+<rect width="680" height="400" fill="#2537a8"/><rect width="680" height="400" fill="url(#dots)"/>
+<g transform="rotate(-10 340 200)">
+<rect x="205" y="78" width="249" height="288" rx="18" fill="#131744"/>
+<rect x="205" y="67" width="249" height="288" rx="18" fill="#e6f6ff"/>
+<path d="M247 202h162m-162 25h120m-120 25h147m-147 25h80" stroke="#242350" stroke-width="10" stroke-linecap="round"/>
+<rect x="244" y="103" width="106" height="55" rx="8" fill="#5744cc"/>
+<text x="297" y="142" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="bold" fill="white">PDF</text></g>
+<path fill="#101437" d="M386 35h123q36 0 36 36v70q0 36-36 36h-62l-49 36v-36h-12q-36 0-36-36V71q0-36 36-36"/>
+<text x="447" y="143" text-anchor="middle" font-family="sans-serif" font-size="103" font-weight="bold" fill="#e6f6ff">?</text>
+<path fill="#85ebff" d="M181 184Q181 241 124 245Q181 245 181 306Q181 245 238 245Q181 241 181 184"/>
+</svg>

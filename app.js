@@ -1,0 +1,241 @@
+const $=s=>document.querySelector(s), d=profile, root=document.documentElement
+function add(parent,tag,value='',cls=''){
+ const e=document.createElement(tag);e.textContent=value;e.className=cls;parent.append(e);return e
+}
+function link(parent,label,url){
+ if(!/^(https?:\/\/|mailto:|tel:)/i.test(url))return
+ const a=add(parent,'a',label+'','outline');a.href=url;a.target='_blank';a.rel='noopener'
+}
+try{root.classList.toggle('dark',localStorage.theme==='dark')}catch{}
+$('#theme').onclick=()=>{const dark=root.classList.toggle('dark');try{localStorage.theme=dark?'dark':'light'}catch{}}
+$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
+$('nav').onclick=()=>{$('nav').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}
+function highlightSection(){let current='#home';for(const s of document.querySelectorAll('section:not([hidden])'))if(s.getBoundingClientRect().top<innerHeight*.55)current='#'+s.id
+ if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)current='#contact'
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash===current))}
+addEventListener('scroll',highlightSection,{passive:true})
+addEventListener('load',highlightSection)
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('nav').classList.contains('open')){$('#menu').click();$('#menu').focus()}})
+if(d.name){$('#name').textContent=d.name;document.title=d.name+' | Portfolio'}
+if(d.title)$('#label').textContent=d.title
+if(d.summary)$('#summary').textContent=d.intro||d.summary
+if(d.portrait){
+ const photo=new Image()
+ photo.className='portrait';photo.alt=d.name;photo.fetchPriority='high'
+ $('.identity').prepend(photo)
+ photo.src=d.portrait
+}
+for(const work of d.showcase||[]){
+ $('#showcase').hidden=false
+ const card=add($('#gallery'),'article','','campaign')
+ card.setAttribute('aria-label',work.title)
+ card.setAttribute('aria-roledescription','carousel')
+ add(card,'small',work.kind)
+ add(card,'h3',work.title)
+ const stage=add(card,'div','','stage')
+ const controls=add(card,'div','','pager')
+ controls.hidden=work.slides.length<2
+ const prev=add(controls,'button','←'), status=add(controls,'output'), next=add(controls,'button','→')
+ prev.setAttribute('aria-label','Previous slide in '+work.title)
+ next.setAttribute('aria-label','Next slide in '+work.title)
+ add(card,'p',work.description)
+ let pos=0,start
+ function display(delta){
+  pos=(pos+delta+work.slides.length)%work.slides.length
+  const item=work.slides[pos]
+  stage.querySelector('video')?.pause()
+  stage.replaceChildren()
+  if(item.video){
+   const video=add(stage,'video')
+   video.controls=true;video.playsInline=true;video.preload='none';
+   const poster=()=>{video.poster="assets/work/lemonade-ad.webp"}
+   if(delta||!window.IntersectionObserver)poster()
+   else{
+    const near=new IntersectionObserver(([entry])=>{
+     if(entry.isIntersecting){poster();near.disconnect()}
+    },{rootMargin:"300px"})
+    near.observe(video)
+   }
+   video.addEventListener('error',()=>{
+    if(!stage.contains(video))return
+    work.slides.splice(pos,1)
+    if(!work.slides.length){card.hidden=true;return}
+    controls.hidden=work.slides.length<2
+    display(0)
+   },{once:true})
+   video.src=item.video;video.setAttribute('aria-label',item.label)
+  }else{
+   const zoom=add(stage,'button','','zoom')
+   const img=add(zoom,'img')
+   img.loading='lazy';img.alt=item.label;img.src=item.image
+   zoom.setAttribute('aria-label','Enlarge '+item.label)
+   zoom.onclick=()=>{show(item.label);const big=add(detail,'img','','large');big.alt=item.label;big.src=item.image}
+  }
+  if(delta)stage.firstElementChild?.classList.add("slide-in")
+  status.textContent=(pos+1)+' / '+work.slides.length+'  ·  '+item.label
+ }
+ prev.onclick=()=>display(-1)
+ next.onclick=()=>display(1)
+ card.onkeydown=e=>{
+  if(e.target.tagName==='VIDEO'||!['ArrowLeft','ArrowRight'].includes(e.key))return
+  e.preventDefault();display(e.key==='ArrowLeft'?-1:1)
+  if(!card.contains(document.activeElement))next.focus()
+ }
+ stage.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null}
+ stage.ontouchend=e=>{
+  if(!start)return
+  const x=e.changedTouches[0].clientX-start.clientX,y=e.changedTouches[0].clientY-start.clientY
+  if(Math.abs(x)>50&&Math.abs(x)>Math.abs(y)*1.5)display(x<0?1:-1)
+ }
+ display(0)
+}
+$('#credit').textContent='© '+new Date().getFullYear()+' '+(d.name||'Portfolio preview')
+const dialog=$('dialog'),detail=$('#detail')
+$('#close').onclick=()=>dialog.close()
+function show(title){detail.replaceChildren();add(detail,'h3',title);dialog.showModal()}
+const groups=['projects','experience','internships','education','certifications','achievements']
+const heading=k=>k==='internships'?'Internships and training':k==='certifications'?'Certifications and competitions':k==='achievements'?'School sports and leadership':k[0].toUpperCase()+k.slice(1)
+function references(parent,item){
+ const row=add(parent,'div','','actions')
+ for(const [label,url] of Object.entries(item.links||{}))link(row,label,url)
+}
+if(!d.projects.length)add($('#cards'),'p','Project previews will appear here once you add your work.')
+for(const item of d.projects){
+ const a=add($('#cards'),'article')
+ if(item.image){const img=add(a,'img');img.alt=item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
+ if(item.tools)add(a,'small',item.tools)
+ add(a,'h3',item.name);add(a,'p',item.description)
+ if(item.details) add(a,'button','View details','outline').onclick=()=>{show(item.name);add(detail,'p',item.details||item.description);if(item.tools)add(detail,'p',item.tools);references(detail,item)}
+ references(a,item)
+}
+const bio=$('#bio')
+add(bio,'p',d.about||d.summary||'Profile details pending.')
+if(d.interests)add(bio,'p',d.interests)
+if(d.creative){add(bio,'h3','Creative interests');add(bio,'p',d.creative)}
+if(d.skills.length){
+ add(bio,'h3','Technical skills')
+ const list=add(bio,'dl','','skills')
+ for(const skill of d.skills){
+  add(list,'dt',skill.category)
+  add(list,'dd',skill.description)
+ }
+}
+for(const key of groups.slice(1))if(d[key].length){
+ const block=add(bio,'article','',key);add(block,'h3',heading(key))
+ for(const item of d[key]){add(block,'strong',item.name);add(block,'p',item.description);references(block,item)
+ if(item.certificate){
+ const a=add(block,'a','View certificate (PDF)','outline')
+ a.href='assets/certificates/'+item.certificate+'.pdf'
+ a.target='_blank';a.rel='noopener';a.style.display='inline-block';a.style.marginBottom='24px'
+ }}
+}
+const contactInfo=document.createElement('div')
+$('#links').before(contactInfo)
+if(d.location)add(contactInfo,'strong',d.location)
+if(d.languages?.length)add(contactInfo,'p','Languages: '+d.languages.join(' and '))
+if(d.availability)add(contactInfo,'p',d.availability)
+references($('#links'),d)
+const socials=add($('.intro'),'div','','actions socials')
+references(socials,d)
+if(d.email){
+ link($('#links'),d.email,'mailto:'+d.email)
+ if(navigator.clipboard)add($('#links'),'button','Copy email','outline').onclick=async e=>{
+ const b=e.target;try{await navigator.clipboard.writeText(d.email);b.textContent='Copied'}catch{b.textContent='Please select the address'}}
+}else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
+function loadScript(src){return new Promise((resolve,reject)=>{const s=add(document.body,'script');s.onload=resolve;s.onerror=reject;s.src=src})}
+const form=$('form'),cfg=d.emailjs
+if(cfg.service&&cfg.template&&cfg.publicKey){
+ form.hidden=false
+ const send=form.querySelector('button'),notice=form.querySelector('output')
+ form.oninput=e=>{e.target.setCustomValidity('');notice.value=''}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(send.disabled||form.elements.website.value)return
+  for(const field of form.querySelectorAll('[required]')){
+   field.value=field.value.trim()
+   if(!field.value){field.setCustomValidity('Please fill out this field.');field.reportValidity();return}
+  }
+  send.disabled=true
+  const fields=form.querySelectorAll('[required]')
+  fields.forEach(field=>field.readOnly=true)
+  notice.value='Sending…'
+  try{
+   if(!window.emailjs)await loadScript('email.min.js')
+   await emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}})
+   form.reset()
+   notice.value='Message sent. Thank you!'
+  }catch(error){
+   notice.value=error?.status===429?'Please wait 10 seconds before trying again.':'Could not confirm sending. Please use the email link above.'
+  }finally{
+   fields.forEach(field=>field.readOnly=false)
+   send.disabled=false
+  }
+ }
+}
+function resume(){
+ show('Résumé')
+ if(!d.name||!(d.summary||d.skills.length||groups.some(k=>d[k].length))){
+ add(detail,'p','Waiting for your name and profile details. The A4 PDF will be available once these are added.');return}
+ const row=add(detail,'div','','actions')
+ const btn=add(row,'button','Download PDF ↓','solid')
+ const preview=add(row,'button','Preview A4','outline')
+ for(const b of [btn,preview])b.onclick=async()=>{
+ try{
+ if(!window.jspdf)await loadScript('jspdf.umd.min.js')
+ const pdf=makePDF()
+ if(b===btn)pdf.save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
+ else{preview.disabled=true;const url=URL.createObjectURL(pdf.output('blob'))
+ const f=add(detail,'iframe');f.title='A4 résumé';f.src=url
+ const a=add(detail,'a','Open PDF');a.href=url;a.target='_blank'
+ dialog.onclose=()=>URL.revokeObjectURL(url)}
+ }catch(err){add(detail,'p',err.message||'PDF unavailable')}
+ }
+}
+document.querySelectorAll('.resume').forEach(b=>b.onclick=resume)
+function makePDF(){
+ for(const size of [11,10,9]){
+ const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});let y=46
+ function line(value,n=size,bold=false,url){
+ if(!value)return
+ if(/[^\x20-\x7e\n]/.test(value))throw Error('Use English ASCII résumé text or embed a matching font first.')
+ pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(n);pdf.setTextColor(url?'#2347cb':'#151620')
+ for(const t of pdf.splitTextToSize(value,510)){if(url)pdf.textWithLink(t,42,y,{url});else pdf.text(t,42,y);y+=n*1.25}
+ }
+ function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
+ function section(title){y+=9;line(title.toUpperCase(),size+1,true)}
+ line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls(d)
+ if(d.summary){section('Summary');line(d.summary)}
+ if(d.skills.length){section('Technical skills');for(const s of d.skills)line(s.category+' - '+s.description)}
+ for(const key of groups){
+ const items=d[key].filter(i=>i.resume!==false);if(items.length)section(heading(key))
+ for(const item of items){
+ if(['internships','certifications','achievements'].includes(key)){
+  line(item.name+' - '+(item.short||item.description));urls(item);continue
+ }
+ line(item.name,size,true);line(item.short||item.description);line(item.tools);urls(item);y+=3}
+ }
+ if(y<818)return pdf
+ }
+ throw Error('One page exceeded. Shorten descriptions or select fewer entries.')
+}
+// Animate each block once. Content stays readable without JavaScript or motion.
+if(window.gsap && window.IntersectionObserver){
+ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', context=>{
+  context.add('rise',node=>{
+   const dial=node.matches('.schedule')
+   const second=node.matches('.grid > :nth-child(2)') && innerWidth>800
+   gsap.from(node,{opacity:0,y:dial?50:34,scale:dial?.92:.985,
+    delay:dial?.12:second?.09:0,duration:dial?1.1:.86,ease:'power2.out',
+    clearProps:'opacity,transform'})
+  })
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue
+    observer.unobserve(entry.target)
+    if(!entry.target.matches(':focus-within'))context.rise(entry.target)
+   }
+  })
+  document.querySelectorAll('.intro,.schedule,section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
+  return ()=>observer.disconnect()
+ })
+}

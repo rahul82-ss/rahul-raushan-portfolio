@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 78" role="img" aria-label="Rahul Raushan">
+<rect width="100" height="78" rx="16" fill="#151936"/>
+<defs><path id="r" d="M0 0H23C43 0 44 25 29 30L40 46H25L10 23H22C29 23 29 11 22 11H0ZM0 16H10V46H0Z"/></defs>
+<g transform="translate(15 16) skewX(-10)"><use href="#r" fill="#ffffff"/><use href="#r" x="41" fill="#9c8cff"/></g>
+</svg>
