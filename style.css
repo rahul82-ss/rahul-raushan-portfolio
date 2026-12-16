@@ -58,13 +58,11 @@ header{gap:4px;padding:12px 0}
 #menu{display:block}
 .outline,.solid,header .outline{font-size:13px;padding:12px}
 }
-@media(max-width:370px){header .resume{display:none}}
 article p{white-space:pre-line}
 .skills{display:grid;grid-template-columns:26% 1fr;margin-bottom:40px}
 .skills dt,.skills dd{margin:0;border-top:1px solid var(--line);padding:16px 0;line-height:1.55}
 .skills dt{color:var(--blue);font-weight:800}
 @media(max-width:800px){.skills{display:block}.skills dt{padding-bottom:4px}.skills dd{border:none;padding-top:0}}
-.socials{margin-top:20px}.socials a{padding:6px 0;border:0;font-size:14px;margin-right:14px}
 [hidden]{display:none!important}
 html{--paper:#faf6ef;--ink:#181516;--blue:#bc241b}
 html.dark{--paper:#111010;--ink:#fff5e6;--blue:#ff6854}
@@ -75,7 +73,6 @@ html.dark{--paper:#111010;--ink:#fff5e6;--blue:#ff6854}
 h1{font-size:clamp(65px,8.6vw,124px)}
 h1:after{content:'.';color:var(--blue)}
 @media(max-width:800px){h1{font-size:clamp(52px,16vw,104px)}.brand{font-size:16px;gap:6px}.mark{width:38px}figure{width:100%}.hero{position:relative}.hero:has(.portrait){display:flex;flex-direction:column-reverse;align-items:start;padding-top:25px}.hero:has(.portrait) figure{width:60%;margin:0 0 28px}}
-@media(max-width:420px){header .resume{display:none}}
 .campaign{min-width:0}
 .campaign h3{line-height:1.2;margin:12px 0 20px}
 .stage{background:#191717;border-radius:16px;overflow:hidden;height:clamp(345px,50vw,540px)}
@@ -234,3 +231,14 @@ html body :is(button:not(.zoom),.outline,.solid,.status):active{
 body:has(dialog[open]){overflow:hidden}
 @media(max-width:800px){nav.open{max-height:70vh;overflow:auto}}
 #bio article > strong{display:block}
+
+.intro .actions{gap:clamp(10px,1vw,16px)}
+.intro .actions > *, .outline.linkedin{display:inline-flex;align-items:center;justify-content:center;min-height:50px}
+.intro .resume{min-width:74px}
+.outline.linkedin{width:50px;height:50px;padding:11px;flex:none}
+.linkedin:after,.intro .resume:after{display:none}
+@media(max-width:800px){
+ #theme{margin-left:auto;margin-right:8px}
+ .intro .resume{min-width:62px}
+}
+.intro .actions > *{line-height:1.25;padding-block:10px}

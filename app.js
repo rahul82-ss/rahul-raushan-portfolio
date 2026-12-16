@@ -93,7 +93,7 @@ for(const work of d.showcase||[]){
   if(item.video){
    const video=add(stage,'video')
    video.controls=true;video.playsInline=true;video.preload='none';
-   const poster=()=>{video.poster="assets/work/lemonade-ad.webp"}
+   const poster=()=>{video.poster="assets/work/photo1.webp"}
    if(delta||!window.IntersectionObserver)poster()
    else{
     const near=new IntersectionObserver(([entry])=>{
@@ -180,9 +180,17 @@ $('#links').before(contactInfo)
 if(d.location)add(contactInfo,'strong',d.location)
 if(d.languages?.length)add(contactInfo,'p','Languages: '+d.languages.join(' and '))
 if(d.availability)add(contactInfo,'p',d.availability)
-references($('#links'),d)
-const socials=add($('.intro'),'div','','actions socials')
-references(socials,d)
+if(d.links.LinkedIn){
+ for(const parent of [$('.intro .actions'),$('#links')]){
+  const linkedin=add(parent,'a','','outline linkedin')
+  linkedin.href=d.links.LinkedIn
+  linkedin.target='_blank'
+  linkedin.rel='noopener noreferrer'
+  linkedin.title='Rahul Raushan on LinkedIn'
+  linkedin.setAttribute('aria-label','LinkedIn (opens in a new tab)')
+  linkedin.innerHTML='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#0a66c2"/><circle cx="5.4" cy="5.6" r="1.9" fill="white"/><path fill="white" d="M3.75 9h3.3v11h-3.3zM9.3 9h3.2v1.5h.05c.45-.86 1.55-1.8 3.25-1.8 3.5 0 4.2 2.24 4.2 5.2V20h-3.35v-5.4c0-1.28-.03-2.98-1.85-2.98-1.86 0-2.15 1.42-2.15 2.88V20H9.3z"/></svg>'
+ }
+}
 if(d.email){
  link($('#links'),d.email,'mailto:'+d.email)
  if(navigator.clipboard)add($('#links'),'button','Copy email','outline').onclick=async e=>{
