@@ -192,7 +192,17 @@ if(d.links.LinkedIn){
  }
 }
 if(d.email){
- link($('#links'),d.email,'mailto:'+d.email)
+ const gmail=add($('#links'),'a','','outline gmail')
+ gmail.href='mailto:'+d.email
+ gmail.title='Email '+d.email
+ gmail.setAttribute('aria-label',gmail.title)
+ gmail.innerHTML=`<svg width="26" height="22" viewBox="0 0 24 20" aria-hidden="true">
+  <path fill="#4285f4" d="M0 3h4.5v16H2a2 2 0 0 1-2-2Z"/>
+  <path fill="#34a853" d="M19.5 3H24v14a2 2 0 0 1-2 2h-2.5Z"/>
+  <path fill="#ea4335" d="M4.5 2 12 7.6 19.5 2v6L12 13.6 4.5 8Z"/>
+  <path fill="#c5221f" d="M0 4.6V3.8A2.8 2.8 0 0 1 4.5 2v6Z"/>
+  <path fill="#fbbc04" d="M24 4.6v-.8A2.8 2.8 0 0 0 19.5 2v6Z"/>
+ </svg>`
  if(navigator.clipboard)add($('#links'),'button','Copy email','outline').onclick=async e=>{
  const b=e.target;try{await navigator.clipboard.writeText(d.email);b.textContent='Copied'}catch{b.textContent='Please select the address'}}
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
@@ -321,3 +331,12 @@ if(window.gsap && window.IntersectionObserver){
   return ()=>observer.disconnect()
  })
 }
+
+// A brief release animation also covers touch, keyboard and dynamic controls.
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+document.addEventListener('click',event=>{
+ const control=event.target.closest('button,a')
+ if(!control?.animate||reduceMotion.matches)return
+ control.animate([{scale:'.93'},{scale:'1.035',offset:.65},{scale:'1'}],
+  {duration:260,easing:'ease-out'})
+},true)

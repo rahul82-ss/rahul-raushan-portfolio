@@ -233,12 +233,18 @@ body:has(dialog[open]){overflow:hidden}
 #bio article > strong{display:block}
 
 .intro .actions{gap:clamp(10px,1vw,16px)}
-.intro .actions > *, .outline.linkedin{display:inline-flex;align-items:center;justify-content:center;min-height:50px}
+.intro .actions > *, .outline:is(.linkedin,.gmail){display:inline-flex;align-items:center;justify-content:center;min-height:50px}
 .intro .resume{min-width:74px}
-.outline.linkedin{width:50px;height:50px;padding:11px;flex:none}
-.linkedin:after,.intro .resume:after{display:none}
+.outline:is(.linkedin,.gmail){width:50px;height:50px;padding:11px;flex:none}
+.gmail:after,.linkedin:after,.intro .resume:after{display:none}
 @media(max-width:800px){
  #theme{margin-left:auto;margin-right:8px}
  .intro .resume{min-width:62px}
 }
 .intro .actions > *{line-height:1.25;padding-block:10px}
+.intro .actions > *{gap:8px}
+@media(max-width:360px){
+ .intro .actions{gap:7px}
+ .intro .actions :is(.solid,.resume){padding-inline:9px;gap:5px}
+ #links{gap:8px}
+}
