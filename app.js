@@ -348,7 +348,6 @@ const symbols={
  award:'M5 9a7 7 0 1 1 14 0 7 7 0 1 1-14 0M8 15l-1 7 5-3 5 3-1-7M9 9l2 2 4-4',
  hockey:'M20 3l-8 16q-1 2-3 2H4a2 2 0 0 1 0-4h6l7-14M17 19h4',
  target:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 11v2',
- slide:'M2 20h20M3 16l6-10 5 7 3-4 5 7'
 }
 function icon(node,key){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -598,7 +597,7 @@ function resume(){
   }catch{
    feedback.value='PDF generation failed. '
    const backup=add(feedback,'a','Open saved PDF')
-   backup.href='assets/Rahul-Raushan.pdf?v=07'
+   backup.href='assets/Rahul-Raushan.pdf?v=11'
    backup.target='_blank'
    backup.rel='noopener'
   }finally{
