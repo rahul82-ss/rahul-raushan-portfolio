@@ -105,10 +105,12 @@ for(const work of d.showcase||[]){
    }
    video.addEventListener('error',()=>{
     if(!stage.contains(video))return
-    work.slides.splice(pos,1)
-    if(!work.slides.length){card.hidden=true;return}
-    controls.hidden=work.slides.length<2
-    display(0)
+    stage.replaceChildren()
+    add(stage,'p','Video unavailable.','media-error')
+    add(stage,'button','Retry video','outline').onclick=()=>{
+     display(0)
+     stage.querySelector('video')?.play().catch(()=>{})
+    }
    },{once:true})
    video.src=item.video;video.setAttribute('aria-label',item.label)
   }else{
@@ -164,7 +166,11 @@ if(!d.projects.length)add($('#cards'),'p','Project previews will appear here onc
 for(const item of d.projects){
  const a=add($('#cards'),'article')
  if(item.image){const img=add(a,'img');img.alt=item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
- if(item.tools)add(a,'small',item.tools)
+ if(item.tools){
+  const meta=add(a,'small')
+  if(item.status)add(meta,'span',item.status,'project-state')
+  meta.append(item.tools)
+ }
  const title=add(a,'h3')
  if(item.url&&/^https:\/\//i.test(item.url)){
   a.id='portfolio-project'
@@ -184,7 +190,7 @@ add(bio,'p',d.about||d.summary||'Profile details pending.')
 if(d.interests)add(bio,'p',d.interests)
 if(d.creative){add(bio,'h3','Creative interests');add(bio,'p',d.creative)}
 if(d.skills.length){
- add(bio,'h3','Technical skills')
+ add(bio,'h3','Skills and tools')
  const list=add(bio,'dl','','skills')
  for(const skill of d.skills){
   add(list,'dt',skill.category)
@@ -314,14 +320,14 @@ function renderResume(line,section,size,gap=()=>{}){
  function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
  line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls(d)
  if(d.summary){section('Summary');line(d.summary)}
- if(d.skills.length){section('Technical skills');for(const s of d.skills)line(s.category+' - '+s.description)}
- for(const key of groups){
+ if(d.skills.length){section('Skills');for(const s of d.skills)line(s.category+' - '+s.description)}
+ for(const key of ['education','projects','experience','internships','certifications','achievements']){
  const items=d[key].filter(i=>i.resume!==false);if(items.length)section(heading(key))
  for(const item of items){
  if(['internships','certifications','achievements'].includes(key)){
   line(item.name+' - '+(item.short||item.description));urls(item);continue
  }
- line(item.name,size,true,item.url);line(item.short||item.description);line(item.tools);urls(item);gap()}
+ if(item.url)line(item.name+' - '+item.url,size,true,item.url);else line(item.name,size,true);line(item.short||item.description);line(item.tools);urls(item);gap()}
  }
 }
 
@@ -354,7 +360,11 @@ function resume(){
    makePDF().save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
    feedback.value=''
   }catch{
-   feedback.value='PDF download unavailable. Check your connection and try again.'
+   feedback.value='Cannot generate the PDF right now. '
+   const backup=add(feedback,'a','Open saved PDF')
+   backup.href='assets/Rahul-Raushan.pdf'
+   backup.target='_blank'
+   backup.rel='noopener'
   }finally{
    download.disabled=false
   }
@@ -368,9 +378,9 @@ function makePDF(){
  if(!value)return
  if(/[^\x20-\x7e\n]/.test(value))throw Error('Use English ASCII resume text or embed a matching font first.')
  pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(n);pdf.setTextColor(url?'#2347cb':'#151620')
- for(const t of pdf.splitTextToSize(value,510)){if(url)pdf.textWithLink(t,42,y,{url});else pdf.text(t,42,y);y+=n*1.25}
+ for(const t of pdf.splitTextToSize(value,510)){if(url)pdf.textWithLink(t,42,y,{url});else pdf.text(t,42,y);y+=n*1.36}
  }
- function section(title){y+=9;line(title.toUpperCase(),size+1,true)}
+ function section(title){y+=14;line(title.toUpperCase(),size+1,true)}
  renderResume(line,section,size,()=>{y+=3})
  if(y<818)return pdf
  }
