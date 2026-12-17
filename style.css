@@ -261,7 +261,7 @@ h1 img{transform-origin:55% 80%}
 }
 
 /* Keep a working contact route when optional scripts fail. */
-html:not(.ready) :is(#theme,#menu,nav,.intro .actions,#work,#about,.skip){display:none}
+html:not(.ready) :is(.intro .actions,#work,#about,.skip){display:none}
 html:not(.ready) h1 a{pointer-events:none}
 #fallback a,#direct{color:var(--blue);text-decoration:underline}
 #links .manual-copy[hidden]{display:none}
@@ -370,3 +370,69 @@ html body .hero .actions :is(button,.solid,.outline){box-shadow:0 3px 10px #273b
  .resume-tools{margin:16px 0 10px}
  .resume-sheet{overflow:visible}
 }
+
+/* Creative gallery and profile */
+#showcase h2,#contact h2{margin-bottom:16px}
+.lead{margin:0 0 28px;font-size:clamp(16px,1.45vw,20px)}
+.campaign{display:flex;flex-direction:column}
+.campaign h3{font-size:clamp(21px,2vw,29px);margin:4px 0 9px}
+.campaign small{display:block;font:650 14px/1.55 Manrope,Arial,sans-serif;letter-spacing:0;color:var(--blue);margin-bottom:20px}
+#gallery .stage{height:auto;aspect-ratio:1;min-width:0;background:#101321}
+#gallery .stage img{max-height:none}
+.campaign .pager{font-size:13px}
+.campaign p{margin:0}
+.tags{list-style:none;display:flex;flex-wrap:wrap;padding:0;gap:9px;margin:22px 0 0}
+.tags li{font-size:14px;line-height:1.45;border:1px solid var(--line);padding:7px 13px;border-radius:24px}
+#bio h3{font-size:clamp(23px,2.4vw,33px);margin:12px 0 22px;line-height:1.18}
+#bio>h3{font-size:20px}
+.profile-block{border-top:1px solid var(--line);margin-top:38px;padding-top:35px}
+.profile-block small{color:var(--blue)}
+.study,.tile,.file-row{display:flex;gap:15px;align-items:center;border:1px solid var(--line);border-radius:17px;background:#ffffff63;padding:clamp(16px,2vw,25px);min-width:0}
+.dark :is(.study,.tile,.file-row){background:#ffffff06}
+.symbol{width:42px;height:42px;flex:none;padding:10px;background:#7c96ff20;color:var(--blue);border-radius:12px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#bio :is(h4,strong){display:block;font:650 clamp(17px,1.4vw,20px)/1.3 Space,Arial,sans-serif;margin:0;letter-spacing:-.025em}
+#bio :is(.study,.tile) p,.credential p{margin:5px 0 0;font-size:15px;line-height:1.55}
+#bio>.study{margin-bottom:20px}
+.tile-grid,.sport-grid,.inbox{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.tile-grid{grid-auto-rows:1fr}
+.tile{align-items:flex-start}
+.file-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
+.file-row button{grid-column:1/-1;min-height:44px;font-size:14px;padding:10px 16px}
+.file-row:focus-within,.file-row:hover{border-color:var(--blue)}
+#detail:has(.credential) h3{margin:4px 48px 20px 0;line-height:1.16;font-size:clamp(22px,3vw,30px)}
+.credential img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-height:58vh;max-height:58dvh;border-radius:10px}
+.credential .actions{margin:16px 0}
+.credential .actions a{display:inline-flex;align-items:center;padding:10px 15px;font-size:14px}
+.credential .pager{margin-bottom:0}
+#links .gmail{width:auto;min-width:0;max-width:100%;gap:10px;padding:10px 14px;font-size:14px}
+#links .gmail svg{flex:none}
+#links{gap:12px}
+dialog:not([open]){display:none}
+@supports not selector(:has(*)){dialog[open]{position:fixed;inset:5vh auto auto 50%;transform:translateX(-50%);max-height:90vh;overflow:auto;z-index:100}}
+@supports not (aspect-ratio:1){#gallery .stage{height:clamp(260px,55vw,520px)}}
+@media(min-width:640px){
+ .file-row{grid-template-columns:auto minmax(0,1fr) auto}
+ .file-row button{grid-column:auto}
+ .tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tile-grid .tile:last-child{grid-column:1/-1}
+}
+@media(min-width:900px){.sport-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:801px){
+ .campaign h3{min-height:2.4em}
+ .campaign small{min-height:3.1em}
+}
+@media(max-width:480px){
+ #links .gmail{font-size:13px;gap:6px;padding:8px}
+ .study,.tile{gap:12px;padding:14px}
+ .symbol{width:35px;height:35px;padding:7px}
+ .tile-grid{grid-auto-rows:auto}
+ dialog:has(.credential){padding:16px}
+ .credential .actions a{font-size:13px;padding:10px}
+}
+/* Until data is ready, keep the direct email and saved CV in the hero.
+   The full contact form belongs below the dynamically populated profile. */
+html:not(.ready) #contact{display:none}
+html:not(.ready) header :is(button,nav){visibility:hidden}
+html:not(.ready) #home{min-height:100vh}
+html:not(.ready) #fallback{min-height:50px;display:flex;align-items:center}
+#fallback p{margin:0}

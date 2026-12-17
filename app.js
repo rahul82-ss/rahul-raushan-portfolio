@@ -71,8 +71,8 @@ for(const work of d.showcase||[]){
  const card=add($('#gallery'),'article','','campaign')
  card.setAttribute('aria-label',work.title)
  card.setAttribute('aria-roledescription','carousel')
- add(card,'small',work.kind)
  add(card,'h3',work.title)
+ add(card,'small',work.kind)
  const stage=add(card,'div','','stage')
  const controls=add(card,'div','','pager')
  controls.hidden=work.slides.length<2
@@ -107,7 +107,7 @@ for(const work of d.showcase||[]){
      stage.querySelector('video')?.play().catch(()=>{})
     }
    },{once:true})
-   video.src=item.video;video.setAttribute('aria-label',item.label)
+   video.src=item.video;video.setAttribute('aria-label',item.alt)
   }else{
    const zoom=add(stage,'button','','zoom')
    const img=add(zoom,'img')
@@ -117,9 +117,9 @@ for(const work of d.showcase||[]){
     add(stage,'p','Image unavailable.','media-error')
     add(stage,'button','Retry image','outline').onclick=()=>display(0)
    }
-   img.loading='lazy';img.alt=item.label;img.src=item.image
+   img.loading='lazy';img.alt=item.alt||work.title+' — '+item.label;img.src=item.image
    zoom.setAttribute('aria-label','Enlarge '+item.label)
-   zoom.onclick=()=>{show(item.label);const big=add(detail,'img','','large');big.alt=item.label;big.src=item.image}
+   zoom.onclick=()=>{show(item.label);const big=add(detail,'img','','large');big.alt=img.alt;big.src=item.image}
   }
   if(delta)stage.firstElementChild?.classList.add("slide-in")
   status.textContent=(pos+1)+' / '+work.slides.length+'  ·  '+item.label
@@ -147,11 +147,10 @@ for(const work of d.showcase||[]){
 }
 $('#credit').textContent='© '+new Date().getFullYear()+' '+(d.name||'Portfolio preview')
 const dialog=$('dialog'),detail=$('#detail')
-$('#close').onclick=()=>dialog.close()
+$('#close').onclick=()=>{if(dialog.close)dialog.close();else{dialog.removeAttribute('open');detail.replaceChildren()}}
 dialog.addEventListener('close',()=>{if(!dialog.open)detail.replaceChildren()})
-function show(title){detail.replaceChildren();add(detail,'h3',title).id='dialog-title';dialog.showModal();dialog.scrollTop=0}
-const groups=['projects','experience','internships','education','certifications','achievements']
-const heading=k=>k==='internships'?'Internships and training':k==='certifications'?'Certifications and competitions':k==='achievements'?'School sports and leadership':k[0].toUpperCase()+k.slice(1)
+function show(title){detail.replaceChildren();add(detail,'h3',title).id='dialog-title';if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}dialog.scrollTop=0}
+const heading=k=>k==='internships'?'Internships and training':k==='certifications'?'Certifications and achievements':k==='achievements'?'Sports and leadership':k[0].toUpperCase()+k.slice(1)
 function references(parent,item){
  if(!Object.keys(item.links||{}).length)return
  const row=add(parent,'div','','actions')
@@ -192,32 +191,123 @@ for(const item of d.projects){
   }
  }
 }
+// Decorative line icons. Visible text always names the item.
+const symbols={
+ code:'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
+ web:'M3 4h18v16H3zM3 9h18M7 6.5h1m3 0h1',
+ database:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+ tools:'M5 4v12m14-8v12M5 12h9a5 5 0 0 0 5-5M2 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0M16 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ design:'M4 20l1-5L17 3l4 4L9 19zM14 6l4 4M5 15l4 4',
+ film:'M2 5h14v14H2zM16 10l6-4v12l-6-4',
+ office:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6',
+ degree:'M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8',
+ award:'M5 9a7 7 0 1 1 14 0 7 7 0 1 1-14 0M8 15l-1 7 5-3 5 3-1-7M9 9l2 2 4-4',
+ hockey:'M20 3l-8 16q-1 2-3 2H4a2 2 0 0 1 0-4h6l7-14M17 19h4',
+ target:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 11v2',
+ slide:'M2 20h20M3 16l6-10 5 7 3-4 5 7'
+}
+function icon(node,key){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24')
+ svg.setAttribute('aria-hidden','true')
+ svg.classList.add('symbol')
+ const path=document.createElementNS(svg.namespaceURI,'path')
+ path.setAttribute('d',symbols[key])
+ svg.append(path)
+ node.prepend(svg)
+}
+function tags(parent,values,label){
+ const ul=add(parent,'ul','','tags')
+ ul.setAttribute('aria-label',label)
+ for(const value of values)add(ul,'li',value)
+}
+tags($('#showcase'),d.capabilities,'Creative capabilities')
 const bio=$('#bio')
-add(bio,'p',d.about||d.summary||'Profile details pending.')
-if(d.interests)add(bio,'p',d.interests)
-if(d.creative){add(bio,'h3','Creative interests');add(bio,'p',d.creative)}
-if(d.skills.length){
- add(bio,'h3','Skills and tools')
- const list=add(bio,'dl','','skills')
- for(const skill of d.skills){
-  add(list,'dt',skill.category)
-  add(list,'dd',skill.description)
+const degree=d.education[0]
+const study=add(bio,'div','','study')
+icon(study,'degree')
+const academic=add(study,'div')
+add(academic,'strong',degree.name)
+add(academic,'p','Aryabhatta Knowledge University, Patna · 2026')
+add(academic,'p','Session: 2023–2026')
+add(bio,'p',d.about,'lead')
+add(bio,'h3','Creative & Technical Interests')
+tags(bio,d.interests,'Creative and technical interests')
+function block(number,title,cls){
+ const wrapper=add(bio,'div','','profile-block')
+ add(wrapper,'small',number+' /')
+ add(wrapper,'h3',title)
+ return add(wrapper,'div','',cls)
+}
+const skills=block('05','Skills & Tools','tile-grid')
+for(const s of d.skills){
+ const tile=add(skills,'div','','tile')
+ icon(tile,s.icon)
+ const copy=add(tile,'div')
+ add(copy,'h4',s.category)
+ add(copy,'p',(s.icon==='office'?'MS Office · ':'')+s.description)
+}
+const records=[...d.internships,...d.certifications]
+function certificate(item){
+ const url='assets/certificates/'+item.certificate
+ show(item.name)
+ const panel=add(detail,'div','','credential')
+ add(panel,'strong',item.official)
+ add(panel,'p',item.issuer)
+ add(panel,'p',[item.dates,item.duration].filter(Boolean).join(' · '))
+ if(item.result)add(panel,'p',item.result)
+ const links=add(panel,'div','','actions')
+ const open=add(links,'a','Open PDF','solid')
+ open.href=url+'.pdf';open.target='_blank';open.rel='noopener'
+ const save=add(links,'a','Download PDF','outline')
+ save.href=open.href;save.download=item.certificate+'.pdf'
+ const img=add(panel,'img')
+ const portrait=['analytics','fs'].includes(item.certificate)
+ img.width=portrait?1067:1500;img.height=portrait?1500:item.certificate==='master'?1050:1062
+ img.alt=item.official+' for '+d.name+' — '+item.name
+ img.onerror=()=>img.replaceWith(document.createTextNode('Preview unavailable. Open the original PDF above.'))
+ img.src=url+'.webp'
+ const pager=add(panel,'div','','pager')
+ const i=records.indexOf(item)
+ function step(by){
+  certificate(records[(i+by+records.length)%records.length])
+  $('#close').focus({preventScroll:true})
+ }
+ const previous=add(pager,'button','←')
+ previous.setAttribute('aria-label','Previous certificate')
+ previous.onclick=()=>step(-1)
+ add(pager,'output',(i+1)+' / '+records.length)
+ const next=add(pager,'button','→')
+ next.setAttribute('aria-label','Next certificate')
+ next.onclick=()=>step(1)
+}
+function documents(number,title,items,symbol){
+ const list=block(number,title,'inbox')
+ for(const item of items){
+  const row=add(list,'div','','file-row')
+  icon(row,symbol)
+  add(row,'h4',item.name)
+  const view=add(row,'button','View Certificate','outline')
+  view.setAttribute('aria-haspopup','dialog')
+  view.setAttribute('aria-label','View Certificate for '+item.name)
+  view.onclick=()=>certificate(item)
  }
 }
-for(const key of groups.slice(1))if(d[key].length){
- const block=add(bio,'article','',key);add(block,'h3',heading(key))
- for(const item of d[key]){add(block,'strong',item.name);add(block,'p',item.description);references(block,item)
- if(item.certificate){
- const a=add(block,'a','View certificate (PDF)','outline')
- a.href='assets/certificates/'+item.certificate+'.pdf'
- a.setAttribute('aria-label','View certificate (PDF) for '+item.name);a.target='_blank';a.rel='noopener';a.style.display='inline-block';a.style.marginBottom='24px'
- }}
+documents('06','Internships & Training',d.internships,'office')
+const education=block('07','Education','study')
+icon(education,'degree')
+const info=add(education,'div')
+add(info,'strong',degree.name)
+add(info,'p',degree.description.replace(' | ',' · ').replace('2023-2026','2023–2026'))
+documents('08','Certifications & Achievements',d.certifications,'award')
+const sports=block('09','Sports & Leadership','sport-grid')
+for(const item of d.achievements){
+ const tile=add(sports,'div','','tile')
+ icon(tile,item.icon)
+ const copy=add(tile,'div')
+ add(copy,'h4',item.name)
+ add(copy,'p',item.description)
 }
-const contactInfo=document.createElement('div')
-$('#links').before(contactInfo)
-if(d.location)add(contactInfo,'strong',d.location)
-if(d.languages?.length)add(contactInfo,'p','Languages: '+d.languages.join(' and '))
-if(d.availability)add(contactInfo,'p',d.availability)
 if(/^https:\/\/www\.linkedin\.com\/in\//i.test(d.links.LinkedIn)){
  for(const parent of [$('.intro .actions'),$('#links')]){
   const linkedin=add(parent,'a','','outline linkedin')
@@ -241,27 +331,7 @@ if(d.email){
   <path fill="#c5221f" d="M0 4.6V3.8A2.8 2.8 0 0 1 4.5 2v6Z"/>
   <path fill="#fbbc04" d="M24 4.6v-.8A2.8 2.8 0 0 0 19.5 2v6Z"/>
  </svg>`
- const copy=add($('#links'),'button','Copy email','outline')
- const address=add($('#links'),'input','','manual-copy')
- address.value=d.email
- address.readOnly=true
- address.setAttribute('aria-label','Email address to copy')
- address.hidden=true
- let reset
- copy.onclick=async()=>{
-  clearTimeout(reset)
-  try{
-   await navigator.clipboard.writeText(d.email)
-   address.hidden=true
-   copy.textContent='Copied'
-  }catch{
-   address.hidden=false
-   address.focus()
-   address.select()
-   copy.textContent='Copy manually'
-  }
-  reset=setTimeout(()=>{copy.textContent='Copy email'},2200)
- }
+ gmail.append(d.email)
  $('#direct').remove()
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
 const scripts=new Map()
@@ -396,7 +466,8 @@ function makePDF(){
 // Animate each block once. Content stays readable without JavaScript or motion.
 $('#fallback').remove()
 document.documentElement.classList.add('ready')
-if(window.gsap && window.IntersectionObserver){
+function setupMotion(){
+ if(!window.gsap)return
  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', context=>{
   context.add('rise',node=>{
 
@@ -409,12 +480,17 @@ if(window.gsap && window.IntersectionObserver){
    for(const entry of entries){
     if(!entry.isIntersecting)continue
     observer.unobserve(entry.target)
-    if(!entry.target.matches(':focus-within'))context.rise(entry.target)
+    if(entry.boundingClientRect.top>0&&!entry.target.matches(':focus-within'))context.rise(entry.target)
    }
   })
   document.querySelectorAll('section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
   return ()=>observer.disconnect()
  })
+}
+
+// Load motion only when supported and requested by the visitor's settings.
+if(window.IntersectionObserver && matchMedia('(prefers-reduced-motion: no-preference)').matches){
+ loadScript('gsap.min.js').then(setupMotion).catch(()=>{})
 }
 
 // A brief release animation also covers touch, keyboard and dynamic controls.
