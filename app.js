@@ -367,7 +367,7 @@ function resume(){
    makePDF().save(d.name.replace(/\s+/g,'_')+'_Resume.pdf')
    feedback.value=''
   }catch{
-   feedback.value='Cannot generate the PDF right now. '
+   feedback.value='PDF generation failed. '
    const backup=add(feedback,'a','Open saved PDF')
    backup.href='assets/Rahul-Raushan.pdf'
    backup.target='_blank'
