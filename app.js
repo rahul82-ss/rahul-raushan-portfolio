@@ -114,17 +114,48 @@ for(const work of d.showcase||[]){
  prev.setAttribute('aria-label','Previous slide in '+work.title)
  next.setAttribute('aria-label','Next slide in '+work.title)
  add(card,'p',work.description)
- let pos=0,start,near
+ let pos=0,start,near,language='English'
+ const choices=add(card,'div','','audio-choice')
+ controls.after(choices)
+ choices.setAttribute('role','group')
+ choices.setAttribute('aria-label','Advertisement language')
+ function preparePlayer(video,item){
+  const hindi=item.hindi&&language==='Hindi'
+  const play=add(stage,'button','▶ Play '+(item.hindi?language+' ad':'tutorial'),'play-media')
+  video.setAttribute('aria-label',item.alt+(item.hindi?' in '+language:''))
+  video.tabIndex=0
+  play.onclick=()=>{
+   if(!video.hasAttribute('src'))video.src=hindi?item.hindi:item.video
+   video.controls=true
+   video.focus()
+   video.play().catch(()=>{if(video.paused)play.hidden=false})
+  }
+  video.onplay=()=>{play.hidden=true}
+  if(!item.hindi)return
+  for(const label of ['English','Hindi']){
+   const button=add(choices,'button',label)
+   button.setAttribute('aria-pressed',String(label===language))
+   button.onclick=()=>{
+    if(language===label)return
+    language=label
+    display(0)
+    choices.querySelector('[aria-pressed=true]').focus()
+   }
+  }
+ }
+
  function display(delta){
   pos=(pos+delta+work.slides.length)%work.slides.length
   const item=work.slides[pos]
+  choices.hidden=!item.hindi
+  choices.replaceChildren()
   near?.disconnect()
   stage.querySelector('video')?.pause()
   stage.replaceChildren()
   if(item.video){
    const video=add(stage,'video')
    video.controls=true;video.playsInline=true;video.preload='none';
-   const poster=()=>{video.poster="assets/work/photo1.webp"}
+   const poster=()=>{video.poster=item.subtitle?work.slides[0].image:"assets/work/photo1.webp"}
    if(delta||!window.IntersectionObserver)poster()
    else{
     near=new IntersectionObserver(([entry])=>{
@@ -138,10 +169,16 @@ for(const work of d.showcase||[]){
     add(stage,'p','Video unavailable.','media-error')
     add(stage,'button','Retry video','outline').onclick=()=>{
      display(0)
-     stage.querySelector('video')?.play().catch(()=>{})
+     if(item.subtitle)stage.querySelector('.play-media')?.click()
+     else stage.querySelector('video')?.play().catch(()=>{})
     }
    },{once:true})
-   video.src=item.video;video.setAttribute('aria-label',item.alt)
+   if(item.subtitle){
+    video.controls=false
+    preparePlayer(video,item)
+   }else{
+    video.src=item.video;video.setAttribute('aria-label',item.alt)
+   }
   }else{
    const zoom=add(stage,'button','','zoom')
    const img=add(zoom,'img')
@@ -157,6 +194,7 @@ for(const work of d.showcase||[]){
   }
   if(delta)stage.firstElementChild?.classList.add("slide-in")
   status.textContent=(pos+1)+' / '+work.slides.length+'  ·  '+item.label
+  if(item.subtitle)add(status,'span',item.subtitle)
  }
  prev.onclick=()=>display(-1)
  next.onclick=()=>display(1)
