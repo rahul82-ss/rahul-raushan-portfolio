@@ -478,3 +478,10 @@ html body .credential button.document-zoom{display:block;width:100%;padding:0;bo
 .audio-choice:not([hidden]){display:flex;gap:8px;justify-content:center;margin:0 0 16px}
 .audio-choice button{border:1px solid var(--line);padding:6px 16px;border-radius:24px}
 .audio-choice [aria-pressed=true]{background:#3346a1;color:white}
+
+.audio-choice:not([hidden]){flex-wrap:wrap;align-items:center}
+.audio-choice .reel{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;font-size:14px}
+.audio-choice span{width:100%;font-size:13px;text-align:center}
+.audio-choice a:is(:hover,:focus-visible){border-color:var(--blue)}
+.media-note:not(:empty){position:absolute;top:12%;left:50%;transform:translateX(-50%);color:white;background:#101321ed;padding:6px 10px;border-radius:8px;font-size:14px;text-align:center;pointer-events:none}
+#gallery video:focus-visible{outline-offset:-4px}

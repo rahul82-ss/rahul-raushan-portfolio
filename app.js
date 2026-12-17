@@ -100,6 +100,95 @@ if(d.name)$('#name').textContent=d.name
 
 if(d.summary)$('#summary').textContent=d.intro||d.summary
 
+const players=new Map()
+function pauseOthers(except){
+ for(const {video} of players.values())if(video!==except&&!video.paused)video.pause()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseOthers()})
+window.addEventListener('pagehide',()=>pauseOthers())
+function floating(v){
+ return document.pictureInPictureElement===v||document.fullscreenElement===v||
+  v.webkitDisplayingFullscreen||v.webkitPresentationMode==='picture-in-picture'
+}
+function checkVisibility(v){
+ if(v.paused||floating(v))return
+ const r=v.getBoundingClientRect()
+ const height=Math.min(innerHeight,r.bottom)-Math.max(0,r.top)
+ if(height<Math.min(innerHeight,r.height)*0.2)v.pause()
+}
+const visibility=window.IntersectionObserver?new IntersectionObserver(entries=>{
+ for(const entry of entries)checkVisibility(entry.target)
+},{threshold:[0,0.1,0.2]}):null
+if(!visibility)window.addEventListener('scroll',()=>players.forEach(p=>checkVisibility(p.video)),{passive:true})
+
+function mountPlayer(stage,src,poster,label,caption){
+ let player=players.get(src)
+ if(!player){
+  const video=document.createElement('video')
+  video.preload='none'
+  video.playsInline=true
+  video.poster=poster
+  video.setAttribute('aria-label',label)
+  const play=add(stage,'button','▶ Play '+caption,'play-media')
+  const note=add(stage,'span','','media-note')
+  note.setAttribute('role','status')
+  let timer,position=0
+  function clear(){
+   clearTimeout(timer)
+   note.textContent=''
+  }
+  function failed(){
+   clear()
+   note.textContent='Video could not load.'
+   play.textContent='Retry video'
+   play.hidden=false
+  }
+  video.onwaiting=()=>{
+   clear()
+   timer=setTimeout(()=>{
+    if(!video.paused&&!video.error&&video.readyState<3)note.textContent='Buffering…'
+   },450)
+  }
+  video.onerror=()=>{if(video.error?.code!==1)failed()}
+  video.onpause=()=>{if(!video.error)clear()}
+  video.ontimeupdate=()=>{if(!video.error&&video.currentTime>0)position=video.currentTime}
+  video.onloadedmetadata=()=>{if(position>0&&position<video.duration)video.currentTime=position}
+  video.onplay=()=>{
+   if(document.hidden||!video.isConnected){video.pause();return}
+   pauseOthers(video)
+   play.hidden=true
+   checkVisibility(video)
+  }
+  video.onplaying=clear
+  video.onleavepictureinpicture=video.onwebkitendfullscreen=()=>checkVisibility(video)
+  play.onclick=async()=>{
+   clear()
+   pauseOthers(video)
+   if(!video.hasAttribute('src')||video.error)video.src=src
+   video.controls=true
+   video.focus()
+   try{await video.play()}catch(error){
+    if(video.error||error.name==='NotSupportedError')failed()
+    else if(video.paused)play.hidden=false
+   }
+  }
+  player={video,play,note}
+  players.set(src,player)
+ }
+ stage.append(player.video,player.play,player.note)
+ visibility?.observe(player.video)
+}
+function instagram(group,url,language){
+ const link=add(group,'a','','outline reel')
+ link.href=url
+ link.target='_blank'
+ link.rel='noopener noreferrer'
+ link.setAttribute('aria-label','Watch '+language+' advertisement on Instagram (opens in a new tab)')
+ link.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5"/></svg>Watch on Instagram'
+ link.onclick=link.onauxclick=()=>pauseOthers()
+ add(group,'span',"Published on SafeSociety's Instagram")
+}
+
 for(const work of d.showcase||[]){
  $('#showcase').hidden=false
  const card=add($('#gallery'),'article','','campaign')
@@ -114,26 +203,16 @@ for(const work of d.showcase||[]){
  prev.setAttribute('aria-label','Previous slide in '+work.title)
  next.setAttribute('aria-label','Next slide in '+work.title)
  add(card,'p',work.description)
- let pos=0,start,near,language='English'
+ let pos=0,start,language='English'
  const choices=add(card,'div','','audio-choice')
  controls.after(choices)
  choices.setAttribute('role','group')
  choices.setAttribute('aria-label','Advertisement language')
- function preparePlayer(video,item){
-  const hindi=item.hindi&&language==='Hindi'
-  const play=add(stage,'button','▶ Play '+(item.hindi?language+' ad':'tutorial'),'play-media')
-  video.setAttribute('aria-label',item.alt+(item.hindi?' in '+language:''))
-  video.tabIndex=0
-  play.onclick=()=>{
-   if(!video.hasAttribute('src'))video.src=hindi?item.hindi:item.video
-   video.controls=true
-   video.focus()
-   video.play().catch(()=>{if(video.paused)play.hidden=false})
-  }
-  video.onplay=()=>{play.hidden=true}
-  if(!item.hindi)return
+ function languages(item){
+  instagram(choices,item.reels[language],language)
   for(const label of ['English','Hindi']){
    const button=add(choices,'button',label)
+   choices.insertBefore(button,choices.querySelector('a'))
    button.setAttribute('aria-pressed',String(label===language))
    button.onclick=()=>{
     if(language===label)return
@@ -149,36 +228,18 @@ for(const work of d.showcase||[]){
   const item=work.slides[pos]
   choices.hidden=!item.hindi
   choices.replaceChildren()
-  near?.disconnect()
-  stage.querySelector('video')?.pause()
+  const previous=stage.querySelector('video')
+  if(previous){
+   previous.pause()
+   visibility?.unobserve(previous)
+  }
   stage.replaceChildren()
   if(item.video){
-   const video=add(stage,'video')
-   video.controls=true;video.playsInline=true;video.preload='none';
-   const poster=()=>{video.poster=item.subtitle?work.slides[0].image:"assets/work/photo1.webp"}
-   if(delta||!window.IntersectionObserver)poster()
-   else{
-    near=new IntersectionObserver(([entry])=>{
-     if(entry.isIntersecting){poster();near.disconnect()}
-    },{rootMargin:"300px"})
-    near.observe(video)
-   }
-   video.addEventListener('error',()=>{
-    if(!stage.contains(video))return
-    stage.replaceChildren()
-    add(stage,'p','Video unavailable.','media-error')
-    add(stage,'button','Retry video','outline').onclick=()=>{
-     display(0)
-     if(item.subtitle)stage.querySelector('.play-media')?.click()
-     else stage.querySelector('video')?.play().catch(()=>{})
-    }
-   },{once:true})
-   if(item.subtitle){
-    video.controls=false
-    preparePlayer(video,item)
-   }else{
-    video.src=item.video;video.setAttribute('aria-label',item.alt)
-   }
+   const src=item.hindi&&language==='Hindi'?item.hindi:item.video
+   const poster=item.subtitle?work.slides[0].image:'assets/work/photo1.webp'
+   const caption=item.hindi?language+' ad':item.subtitle?'tutorial':'ad'
+   mountPlayer(stage,src,poster,item.alt+(item.hindi?' in '+language:''),caption)
+   if(item.hindi)languages(item)
   }else{
    const zoom=add(stage,'button','','zoom')
    const img=add(zoom,'img')
@@ -386,10 +447,14 @@ if(/^https:\/\/www\.linkedin\.com\/in\//i.test(d.links.LinkedIn)){
   linkedin.innerHTML='<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#0a66c2"/><circle cx="5.4" cy="5.6" r="1.9" fill="white"/><path fill="white" d="M3.75 9h3.3v11h-3.3zM9.3 9h3.2v1.5h.05c.45-.86 1.55-1.8 3.25-1.8 3.5 0 4.2 2.24 4.2 5.2V20h-3.35v-5.4c0-1.28-.03-2.98-1.85-2.98-1.86 0-2.15 1.42-2.15 2.88V20H9.3z"/></svg>'
  }
 }
+const gmailCompose='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email)
 if(d.email){
  const gmail=add($('#links'),'a','','outline gmail')
- gmail.href='mailto:'+d.email
- gmail.title='Email Rahul Raushan'
+ gmail.href=gmailCompose
+ gmail.referrerPolicy='no-referrer'
+ const mailApp=add($('#links'),'a','Use email app','outline')
+ mailApp.href='mailto:'+d.email
+ gmail.title='Open Gmail to email Rahul Raushan'
  gmail.setAttribute('aria-label',gmail.title)
  gmail.innerHTML=`<svg width="26" height="22" viewBox="0 0 24 20" aria-hidden="true">
   <path fill="#4285f4" d="M0 3h4.5v16H2a2 2 0 0 1-2-2Z"/>
@@ -440,6 +505,12 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
    field.value=field.value.trim()
    if(!field.value){field.setCustomValidity('Please fill out this field.');field.reportValidity();return}
   }
+  const address=form.elements.reply_to
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.value)){
+   address.setCustomValidity('Enter a complete email address.')
+   address.reportValidity()
+   return
+  }
   send.disabled=true
   const fields=form.querySelectorAll('[required]')
   fields.forEach(field=>field.readOnly=true)
@@ -447,7 +518,8 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
   try{
    if(!navigator.onLine)throw new Error('Offline')
    if(!window.emailjs)await loadScript('email.min.js')
-   await bounded(emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}}),20000)
+   const result=await bounded(emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}}),20000)
+   if(result?.status!==200)throw result
    form.reset()
    notice.value='Message sent. Thank you!'
   }catch(error){
@@ -459,7 +531,7 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
  }
 }
 // Both views use the same sections, links and short descriptions.
-const gmailCompose='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email)
+
 function renderResume(line,section,size,gap=()=>{}){
  function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
  line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,gmailCompose);urls({links:{LinkedIn:d.links.LinkedIn}})
