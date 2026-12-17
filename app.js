@@ -63,14 +63,9 @@ addEventListener('scroll',highlightSection,{passive:true})
 addEventListener('resize',highlightSection)
 addEventListener('load',highlightSection)
 if(d.name)$('#name').textContent=d.name
-if(d.title)$('#label').textContent=d.title
+
 if(d.summary)$('#summary').textContent=d.intro||d.summary
-if(d.portrait){
- const photo=new Image()
- photo.className='portrait';photo.alt=d.name;photo.fetchPriority='high'
- $('.identity').prepend(photo)
- photo.src=d.portrait
-}
+
 for(const work of d.showcase||[]){
  $('#showcase').hidden=false
  const card=add($('#gallery'),'article','','campaign')
@@ -165,12 +160,7 @@ function references(parent,item){
 if(!d.projects.length)add($('#cards'),'p','Project previews will appear here once you add your work.')
 for(const item of d.projects){
  const a=add($('#cards'),'article')
- if(item.image){const img=add(a,'img');img.alt=item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
- if(item.tools){
-  const meta=add(a,'small')
-  if(item.status)add(meta,'span',item.status,'project-state')
-  meta.append(item.tools)
- }
+ if(item.image){const img=add(a,'img');img.alt=item.url?'Homepage of '+item.name:'Concept illustration for '+item.name;img.loading='lazy';img.src=item.image}else add(a,'div','','cover')
  const title=add(a,'h3')
  if(item.url&&/^https:\/\//i.test(item.url)){
   a.id='portfolio-project'
@@ -182,8 +172,25 @@ for(const item of d.projects){
   live.title='Open live portfolio in a new tab'
  }else title.textContent=item.name
  add(a,'p',item.description)
- if(item.details) add(a,'button','View details','outline').onclick=()=>{show(item.name);add(detail,'p',item.details||item.description);if(item.tools)add(detail,'p',item.tools);references(detail,item)}
- references(a,item)
+ if(item.tools){
+  const meta=add(a,'small')
+  if(item.status)add(meta,'span',item.status,'project-state')
+  meta.append(item.tools)
+ }
+ if(item.details){
+  const button=add(a,'button','View Details','outline')
+  button.setAttribute('aria-label','View Details for '+item.name)
+  button.setAttribute('aria-haspopup','dialog')
+  button.onclick=()=>{
+   show(item.name)
+   const body=add(detail,'div','','project-notes')
+   for(const [heading,copy] of Object.entries(item.details)){
+    add(body,'h4',heading)
+    add(body,'p',copy)
+   }
+   references(body,item)
+  }
+ }
 }
 const bio=$('#bio')
 add(bio,'p',d.about||d.summary||'Profile details pending.')
@@ -318,7 +325,7 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
 // Both views use the same sections, links and short descriptions.
 function renderResume(line,section,size,gap=()=>{}){
  function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
- line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls(d)
+ line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls({links:{LinkedIn:d.links.LinkedIn}})
  if(d.summary){section('Summary');line(d.summary)}
  if(d.skills.length){section('Skills');for(const s of d.skills)line(s.category+' - '+s.description)}
  for(const key of ['education','projects','experience','internships','certifications','achievements']){
@@ -392,10 +399,10 @@ document.documentElement.classList.add('ready')
 if(window.gsap && window.IntersectionObserver){
  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', context=>{
   context.add('rise',node=>{
-   const dial=node.matches('.schedule')
+
    const second=node.matches('.grid > :nth-child(2)') && innerWidth>800
-   gsap.from(node,{opacity:0,y:dial?50:34,scale:dial?.92:.985,
-    delay:dial?.12:second?.09:0,duration:dial?1.1:.86,ease:'power2.out',
+   gsap.from(node,{opacity:0,y:34,scale:.985,
+    delay:second?.09:0,duration:.86,ease:'power2.out',
     clearProps:'opacity,transform'})
   })
   const observer=new IntersectionObserver(entries=>{
@@ -405,7 +412,7 @@ if(window.gsap && window.IntersectionObserver){
     if(!entry.target.matches(':focus-within'))context.rise(entry.target)
    }
   })
-  document.querySelectorAll('.identity,#summary,.intro .actions,.schedule,section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
+  document.querySelectorAll('section:not(#contact)>small,section:not(#contact)>h2,.grid>*,#bio>*,#contact').forEach(el=>observer.observe(el))
   return ()=>observer.disconnect()
  })
 }
