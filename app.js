@@ -19,19 +19,31 @@ themeButton.onclick=()=>{
  try{localStorage.theme=dark?'dark':'light'}catch{}
 }
 
-const menu=$('#menu'),nav=$('nav')
+const header=$('header')
+const menu=$('#menu'), nav=$('#navigation')
+const navLinks=Array.from(nav.querySelectorAll('a'))
+const sections=navLinks.slice(1).map(link=>$(link.hash))
+const mobileNav=matchMedia('(max-width:800px)')
+let activeLink, headerHeight, pendingHash, scrollTimer, frame
+
 function setMenu(open){
  nav.classList.toggle('open',open)
  menu.setAttribute('aria-expanded',String(open))
- if(open)nav.querySelector('a').focus({preventScroll:true})
+ if(open) (activeLink||navLinks[0]).focus({preventScroll:true})
 }
 menu.onclick=()=>setMenu(!nav.classList.contains('open'))
-nav.onclick=()=>setMenu(false)
 document.addEventListener('click',event=>{
- if(!nav.contains(event.target)&&!menu.contains(event.target))setMenu(false)
+ if(!menu.contains(event.target))setMenu(false)
+ const anchor=event.target.closest('a[href^="#"]')
+ if(!anchor||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+ const target=document.getElementById(anchor.hash.slice(1))
+ if(!target)return
+ pendingHash=target.closest('section')?.id||target.id
+ selectLink('#'+pendingHash)
+ settleScroll()
 })
 document.addEventListener('focusin',event=>{
- if(!event.target.closest('header'))setMenu(false)
+ if(!header.contains(event.target))setMenu(false)
 })
 addEventListener('keydown',event=>{
  if(event.key==='Escape'&&nav.classList.contains('open')){
@@ -39,29 +51,51 @@ addEventListener('keydown',event=>{
   menu.focus()
  }
 })
-addEventListener('resize',()=>{if(innerWidth>800)setMenu(false)})
-
-const sections=document.querySelectorAll('main section')
-const navLinks=nav.querySelectorAll('a')
-let activeHash
+function positionIndicator(){
+ if(mobileNav.matches||!activeLink)return
+ nav.style.setProperty('--start',activeLink.offsetLeft+'px')
+ nav.style.setProperty('--length',activeLink.offsetWidth+'px')
+}
+function selectLink(hash){
+ const link=navLinks.find(a=>a.hash===hash)
+ if(!link||activeLink===link)return
+ activeLink?.classList.remove('active')
+ activeLink?.removeAttribute('aria-current')
+ activeLink=link
+ link.classList.add('active')
+ link.setAttribute('aria-current','location')
+ positionIndicator()
+}
 function highlightSection(){
+ frame=0
+ if(pendingHash)return
+ const threshold=headerHeight+Math.min(100,innerHeight*.18)
  let hash='#home'
  for(const section of sections){
-  if(!section.hidden&&section.getBoundingClientRect().top<innerHeight*.45)hash='#'+section.id
+  if(!section.hidden&&section.getBoundingClientRect().top<=threshold)hash='#'+section.id
  }
  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)hash='#contact'
- if(hash===activeHash)return
- activeHash=hash
- for(const link of navLinks){
-  const active=link.hash===hash
-  link.classList.toggle('active',active)
-  if(active)link.setAttribute('aria-current','location')
-  else link.removeAttribute('aria-current')
- }
+ selectLink(hash)
 }
-addEventListener('scroll',highlightSection,{passive:true})
-addEventListener('resize',highlightSection)
-addEventListener('load',highlightSection)
+// Keep the selected destination highlighted while native smooth scrolling crosses sections.
+function settleScroll(){
+ clearTimeout(scrollTimer)
+ scrollTimer=setTimeout(()=>{pendingHash=null;highlightSection()},170)
+}
+function measureNav(){
+ if(!mobileNav.matches)setMenu(false)
+ headerHeight=header.offsetHeight
+ root.style.setProperty('--nav-height',headerHeight+'px')
+ positionIndicator()
+ highlightSection()
+}
+addEventListener('scroll',()=>{
+ if(pendingHash)settleScroll()
+ else if(!frame)frame=requestAnimationFrame(highlightSection)
+},{passive:true})
+addEventListener('resize',measureNav)
+addEventListener('load',measureNav)
+if(document.fonts)document.fonts.ready.then(measureNav)
 if(d.name)$('#name').textContent=d.name
 
 if(d.summary)$('#summary').textContent=d.intro||d.summary
@@ -247,11 +281,11 @@ for(const s of d.skills){
  add(copy,'h4',s.category)
  add(copy,'p',(s.icon==='office'?'MS Office · ':'')+s.description)
 }
-const records=[...d.internships,...d.certifications]
 function certificate(item){
  const url='assets/certificates/'+item.certificate
  show(item.name)
  const panel=add(detail,'div','','credential')
+ panel.id='credential-'+item.certificate
  add(panel,'strong',item.official)
  add(panel,'p',item.issuer)
  add(panel,'p',[item.dates,item.duration].filter(Boolean).join(' · '))
@@ -265,21 +299,16 @@ function certificate(item){
  const portrait=['analytics','fs'].includes(item.certificate)
  img.width=portrait?1067:1500;img.height=portrait?1500:item.certificate==='master'?1050:1062
  img.alt=item.official+' for '+d.name+' — '+item.name
- img.onerror=()=>img.replaceWith(document.createTextNode('Preview unavailable. Open the original PDF above.'))
- img.src=url+'.webp'
- const pager=add(panel,'div','','pager')
- const i=records.indexOf(item)
- function step(by){
-  certificate(records[(i+by+records.length)%records.length])
-  $('#close').focus({preventScroll:true})
+ const zoom=add(panel,'button','','document-zoom')
+ zoom.setAttribute('aria-label','Zoom certificate preview')
+ zoom.setAttribute('aria-pressed','false')
+ zoom.append(img)
+ zoom.onclick=()=>{
+  const expanded=zoom.classList.toggle('expanded')
+  zoom.setAttribute('aria-pressed',String(expanded))
  }
- const previous=add(pager,'button','←')
- previous.setAttribute('aria-label','Previous certificate')
- previous.onclick=()=>step(-1)
- add(pager,'output',(i+1)+' / '+records.length)
- const next=add(pager,'button','→')
- next.setAttribute('aria-label','Next certificate')
- next.onclick=()=>step(1)
+ img.onerror=()=>zoom.replaceWith(document.createTextNode('Preview unavailable. Open the original PDF above.'))
+ img.src=url+'.webp'
 }
 function documents(number,title,items,symbol){
  const list=block(number,title,'inbox')
@@ -392,9 +421,10 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
  }
 }
 // Both views use the same sections, links and short descriptions.
+const gmailCompose='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email)
 function renderResume(line,section,size,gap=()=>{}){
  function urls(item){for(const [label,url] of Object.entries(item.links||{}))if(/^https?:/.test(url))line(label+' - '+url,9,false,url)}
- line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,'mailto:'+d.email);urls({links:{LinkedIn:d.links.LinkedIn}})
+ line(d.name,21,true);line(d.title,13);line([d.location,d.languages?.join(' and ')].filter(Boolean).join(' | '));line(d.email,size,false,gmailCompose);urls({links:{LinkedIn:d.links.LinkedIn}})
  if(d.summary){section('Summary');line(d.summary)}
  if(d.skills.length){section('Skills');for(const s of d.skills)line(s.category+' - '+s.description)}
  for(const key of ['education','projects','experience','internships','certifications','achievements']){
@@ -419,6 +449,19 @@ function resume(){
   if(!value)return
   const node=add(page,bold?'strong':'p')
   if(size===21)node.className='resume-name'
+  if(url===gmailCompose){
+   node.className='resume-email'
+   const mobile=matchMedia('(pointer: coarse)').matches
+   const address=add(node,'a',d.email)
+   const alternative=add(node,'a',mobile?'Open in Gmail':'Use email app')
+   const webmail=mobile?alternative:address
+   const mailApp=mobile?address:alternative
+   webmail.href=gmailCompose
+   webmail.setAttribute('aria-label','Open in Gmail to email '+d.email)
+   webmail.referrerPolicy='no-referrer'
+   mailApp.href='mailto:'+d.email
+   return
+  }
   if(url&&/^(https:\/\/|mailto:)/i.test(url)){
    const anchor=add(node,'a',value.split(' - https://')[0])
    anchor.href=url
@@ -438,7 +481,7 @@ function resume(){
   }catch{
    feedback.value='PDF generation failed. '
    const backup=add(feedback,'a','Open saved PDF')
-   backup.href='assets/Rahul-Raushan.pdf'
+   backup.href='assets/Rahul-Raushan.pdf?v=07'
    backup.target='_blank'
    backup.rel='noopener'
   }finally{
@@ -465,6 +508,7 @@ function makePDF(){
 // Animate each block once. Content stays readable without JavaScript or motion.
 $('#fallback').remove()
 document.documentElement.classList.add('ready')
+measureNav()
 function setupMotion(){
  if(!window.gsap)return
  gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', context=>{
@@ -496,7 +540,7 @@ if(window.IntersectionObserver && matchMedia('(prefers-reduced-motion: no-prefer
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 document.addEventListener('click',event=>{
  const control=event.target.closest('button,a')
- if(!control?.animate||reduceMotion.matches)return
+ if(!control?.animate||control.closest('header,.credential,.resume-email')||reduceMotion.matches)return
  control.animate([{scale:'.93'},{scale:'1.035',offset:.65},{scale:'1'}],
   {duration:260,easing:'ease-out'})
 },true)

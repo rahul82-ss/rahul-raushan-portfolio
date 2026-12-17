@@ -118,7 +118,6 @@ header{padding:16px 0}
 .mark{width:55px}
 nav{gap:clamp(16px,2.5vw,42px)}
 nav a{color:var(--muted);padding:9px 0}
-nav a.active{box-shadow:inset 0 -2px var(--blue)}
 .hero,.hero:has(.portrait){position:relative;isolation:isolate;display:flex;align-items:center;flex-direction:row;min-height:0;padding:clamp(60px,6vw,90px) 0;overflow:visible}
 main{isolation:isolate}
 html{overflow-x:clip}
@@ -403,7 +402,6 @@ html body .hero .actions :is(button,.solid,.outline){box-shadow:0 3px 10px #273b
 .credential img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-height:58vh;max-height:58dvh;border-radius:10px}
 .credential .actions{margin:16px 0}
 .credential .actions a{display:inline-flex;align-items:center;padding:10px 15px;font-size:14px}
-.credential .pager{margin-bottom:0}
 #links{gap:12px}
 dialog:not([open]){display:none}
 @supports not selector(:has(*)){dialog[open]{position:fixed;inset:5vh auto auto 50%;transform:translateX(-50%);max-height:90vh;overflow:auto;z-index:100}}
@@ -433,3 +431,32 @@ html:not(.ready) header :is(button,nav){visibility:hidden}
 html:not(.ready) #home{min-height:100vh}
 html:not(.ready) #fallback{min-height:50px;display:flex;align-items:center}
 #fallback p{margin:0}
+
+/* Sticky header and section tracking */
+html{scroll-padding-top:calc(var(--nav-height,76px) + 10px);--nav-surface:rgba(245,248,255,.95)}
+html.dark{--nav-surface:rgba(5,7,17,.96)}
+header{--gutter:max(6%,(100% - 1200px) / 2);width:100%;padding-inline:var(--gutter);background:linear-gradient(180deg,#ffffff0b,transparent),var(--nav-surface);border-bottom:1px solid var(--line);box-shadow:inset 0 1px #ffffff14,0 3px 12px #0d1b4207;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html body header :is(#theme,#menu){box-shadow:inset 0 1px #ffffff21;background:transparent;border:1px solid var(--line);font-size:19px}
+html body header :is(#theme,#menu):hover{background:#728df013;transform:none}
+#navigation a{font-weight:650;transition:color .22s,background-color .22s}
+#navigation a:is(.active,:hover){color:var(--blue)}
+@media(min-width:801px){
+ #navigation{position:relative}
+ #navigation:after{content:'';height:2px;border-radius:2px;position:absolute;bottom:0;left:0;background:var(--blue);width:var(--length,0);transform:translateX(var(--start,0));transition:transform .23s ease,width .23s ease}
+}
+@media(max-width:800px){
+ header{padding-bottom:8px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+ #navigation{display:grid;grid-template-columns:1fr;gap:2px;left:var(--gutter);width:calc(100% - 2 * var(--gutter));padding:8px;max-height:calc(100vh - 88px);max-height:calc(100dvh - var(--nav-height,64px) - 14px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 22px #07091612;visibility:hidden;pointer-events:none;opacity:0;transform:translateY(-6px);transition:transform .2s,opacity .2s,visibility 0s .2s}
+ #navigation.open{visibility:visible;pointer-events:auto;opacity:1;transform:none;transition-delay:0s}
+ #navigation a{justify-content:start;padding:10px 14px;border-radius:8px}
+ #navigation a.active{background:#758df01a;box-shadow:inset 3px 0 var(--blue)}
+}
+.resume-sheet .resume-email{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.resume-email a{display:inline-flex;align-items:center;min-height:44px}
+.resume-email a:last-child{font-size:14px}
+html body .credential button.document-zoom{display:block;width:100%;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;cursor:zoom-in;transform:none}
+.credential .document-zoom.expanded{cursor:zoom-out}
+.document-zoom.expanded img{max-height:none}
+@media(prefers-reduced-motion:reduce){
+ #navigation,#navigation:after,#navigation a{transition:none}
+}
