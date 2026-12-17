@@ -129,7 +129,7 @@ function mountPlayer(stage,src,poster,label,caption){
   video.playsInline=true
   video.poster=poster
   video.setAttribute('aria-label',label)
-  const play=add(stage,'button','▶ Play '+caption,'play-media')
+  const play=add(stage,'button','Play '+caption,'play-media')
   const note=add(stage,'span','','media-note')
   note.setAttribute('role','status')
   let timer,position=0
@@ -137,11 +137,21 @@ function mountPlayer(stage,src,poster,label,caption){
    clearTimeout(timer)
    note.textContent=''
   }
+  function restore(label='Play '+caption){
+   video.controls=false
+   play.textContent=label
+   play.hidden=false
+  }
+  video.onended=()=>{
+   clear()
+   position=0
+   restore()
+   if(document.activeElement===video)play.focus({preventScroll:true})
+  }
   function failed(){
    clear()
-   note.textContent='Video could not load.'
-   play.textContent='Retry video'
-   play.hidden=false
+   note.textContent=video.error?.code===4?'Video unavailable or unsupported in this browser.':'Playback interrupted.'
+   restore('Retry video')
   }
   video.onwaiting=()=>{
    clear()
@@ -149,9 +159,9 @@ function mountPlayer(stage,src,poster,label,caption){
     if(!video.paused&&!video.error&&video.readyState<3)note.textContent='Buffering…'
    },450)
   }
-  video.onerror=()=>{if(video.error?.code!==1)failed()}
+  video.onerror=()=>{if(video.error&&video.error.code!==1)failed()}
   video.onpause=()=>{if(!video.error)clear()}
-  video.ontimeupdate=()=>{if(!video.error&&video.currentTime>0)position=video.currentTime}
+  video.ontimeupdate=()=>{if(!video.error&&!video.ended)position=video.currentTime}
   video.onloadedmetadata=()=>{if(position>0&&position<video.duration)video.currentTime=position}
   video.onplay=()=>{
    if(document.hidden||!video.isConnected){video.pause();return}
@@ -165,11 +175,12 @@ function mountPlayer(stage,src,poster,label,caption){
    clear()
    pauseOthers(video)
    if(!video.hasAttribute('src')||video.error)video.src=src
+   play.hidden=true
    video.controls=true
-   video.focus()
+   video.focus({preventScroll:true})
    try{await video.play()}catch(error){
-    if(video.error||error.name==='NotSupportedError')failed()
-    else if(video.paused)play.hidden=false
+    if(video.error&&video.error.code!==1)failed()
+    else if(video.paused)restore()
    }
   }
   player={video,play,note}
@@ -237,7 +248,7 @@ for(const work of d.showcase||[]){
   if(item.video){
    const src=item.hindi&&language==='Hindi'?item.hindi:item.video
    const poster=item.subtitle?work.slides[0].image:'assets/work/photo1.webp'
-   const caption=item.hindi?language+' ad':item.subtitle?'tutorial':'ad'
+   const caption=item.hindi?language+' Ad':item.subtitle?'Tutorial':'Ad'
    mountPlayer(stage,src,poster,item.alt+(item.hindi?' in '+language:''),caption)
    if(item.hindi)languages(item)
   }else{
@@ -452,8 +463,6 @@ if(d.email){
  const gmail=add($('#links'),'a','','outline gmail')
  gmail.href=gmailCompose
  gmail.referrerPolicy='no-referrer'
- const mailApp=add($('#links'),'a','Use email app','outline')
- mailApp.href='mailto:'+d.email
  gmail.title='Open Gmail to email Rahul Raushan'
  gmail.setAttribute('aria-label',gmail.title)
  gmail.innerHTML=`<svg width="26" height="22" viewBox="0 0 24 20" aria-hidden="true">
@@ -496,6 +505,9 @@ const form=$('form'),cfg=d.emailjs
 if(cfg.service&&cfg.template&&cfg.publicKey){
  form.hidden=false
  const send=form.querySelector('button'),notice=form.querySelector('output')
+ form.addEventListener('invalid',event=>{
+  if(form.querySelector(':invalid')===event.target)notice.value=event.target.validationMessage
+ },true)
  form.oninput=e=>{e.target.setCustomValidity('');notice.value=''}
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -561,15 +573,10 @@ function resume(){
   if(size===21)node.className='resume-name'
   if(url===gmailCompose){
    node.className='resume-email'
-   const mobile=matchMedia('(pointer: coarse)').matches
-   const address=add(node,'a',d.email)
-   const alternative=add(node,'a',mobile?'Open in Gmail':'Use email app')
-   const webmail=mobile?alternative:address
-   const mailApp=mobile?address:alternative
+   const webmail=add(node,'a',d.email)
    webmail.href=gmailCompose
    webmail.setAttribute('aria-label','Open in Gmail to email '+d.email)
    webmail.referrerPolicy='no-referrer'
-   mailApp.href='mailto:'+d.email
    return
   }
   if(url&&/^(https:\/\/|mailto:)/i.test(url)){
