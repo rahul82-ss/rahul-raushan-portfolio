@@ -322,7 +322,7 @@ if(/^https:\/\/www\.linkedin\.com\/in\//i.test(d.links.LinkedIn)){
 if(d.email){
  const gmail=add($('#links'),'a','','outline gmail')
  gmail.href='mailto:'+d.email
- gmail.title='Email '+d.email
+ gmail.title='Email Rahul Raushan'
  gmail.setAttribute('aria-label',gmail.title)
  gmail.innerHTML=`<svg width="26" height="22" viewBox="0 0 24 20" aria-hidden="true">
   <path fill="#4285f4" d="M0 3h4.5v16H2a2 2 0 0 1-2-2Z"/>
@@ -331,8 +331,7 @@ if(d.email){
   <path fill="#c5221f" d="M0 4.6V3.8A2.8 2.8 0 0 1 4.5 2v6Z"/>
   <path fill="#fbbc04" d="M24 4.6v-.8A2.8 2.8 0 0 0 19.5 2v6Z"/>
  </svg>`
- gmail.append(d.email)
- $('#direct').remove()
+
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
 const scripts=new Map()
 async function bounded(task,delay){
