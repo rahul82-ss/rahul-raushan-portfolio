@@ -5,7 +5,7 @@ function add(parent,tag,value='',cls=''){
 }
 function link(parent,label,url){
  if(!/^(https?:\/\/|mailto:|tel:)/i.test(url))return
- const a=add(parent,'a',label+'','outline');a.href=url;a.target='_blank';a.rel='noopener'
+ const a=add(parent,'a',label+'','outline');a.href=url;a.target='_blank';a.rel='noopener noreferrer'
 }
 try{root.classList.toggle('dark',localStorage.theme==='dark')}catch{}
 const themeButton=$('#theme')
@@ -401,7 +401,7 @@ function certificate(item){
  if(item.result)add(panel,'p',item.result)
  const links=add(panel,'div','','actions')
  const open=add(links,'a','Open PDF','solid')
- open.href=url+'.pdf';open.target='_blank';open.rel='noopener'
+ open.href=url+'.pdf';open.target='_blank';open.rel='noopener noreferrer'
  const save=add(links,'a','Download PDF','outline')
  save.href=open.href;save.download=item.certificate+'.pdf'
  const img=add(panel,'img')
@@ -474,18 +474,18 @@ if(d.email){
 
 }else if(!Object.keys(d.links).length)add($('#links'),'p','Contact details pending.')
 const scripts=new Map()
-async function bounded(task,delay){
- let timer
- try{
-  return await Promise.race([task,new Promise((_,reject)=>{
-   timer=setTimeout(()=>reject(new Error('Request timed out. Please try again.')),delay)
-  })])
- }finally{clearTimeout(timer)}
-}
+// Only these local, version-pinned dependencies can be loaded on demand.
+const integrity=new Map(Object.entries({
+  "email.min.js": "sha384-fVBN3OfGKDU4lDZsc0RssV/ZK08AXvHqin023KUTrDojbrGtReubBIdEZJdqx8D+",
+  "jspdf.umd.min.js": "sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3",
+  "gsap.min.js": "sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f"
+}))
 function loadScript(src){
+ if(!integrity.has(src))return Promise.reject(new Error('Unknown library'))
  if(!scripts.has(src)){
   scripts.set(src,new Promise((resolve,reject)=>{
    const script=document.createElement('script')
+   script.integrity=integrity.get(src)
    script.src=src
    const timer=setTimeout(()=>script.onerror(),12000)
    script.onload=()=>{clearTimeout(timer);resolve()}
@@ -523,19 +523,30 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
    return
   }
   send.disabled=true
+  let slowNotice,submitted=false
   const fields=form.querySelectorAll('[required]')
   fields.forEach(field=>field.readOnly=true)
   notice.value='Sending…'
   try{
    if(!navigator.onLine)throw new Error('Offline')
    if(!window.emailjs)await loadScript('email.min.js')
-   const result=await bounded(emailjs.sendForm(cfg.service,cfg.template,form,{publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}}),20000)
+   // A slow response is not a failed send. Keep the lock until the SDK settles.
+   slowNotice=setTimeout(()=>{
+    notice.value='Still waiting for confirmation. Please keep this page open and avoid sending again.'
+   },20000)
+   submitted=true
+   const result=await emailjs.sendForm(cfg.service,cfg.template,form,{
+    publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}
+   })
    if(result?.status!==200)throw result
    form.reset()
    notice.value='Message sent. Thank you!'
   }catch(error){
-   notice.value=!navigator.onLine?'You are offline. Reconnect and try again.':error?.status===429?'Please wait 10 seconds before trying again.':'Could not confirm sending. Please use the email link above.'
+   if(error?.status===429)notice.value='Too many requests. Please wait before trying again.'
+   else if(submitted)notice.value='Could not confirm sending. Your message is still here. Retrying may send a duplicate.'
+   else notice.value=navigator.onLine?'The form could not load. Please try again or use Gmail.':'You are offline. Reconnect and try again.'
   }finally{
+   clearTimeout(slowNotice)
    fields.forEach(field=>field.readOnly=false)
    send.disabled=false
   }
@@ -599,7 +610,7 @@ function resume(){
    const backup=add(feedback,'a','Open saved PDF')
    backup.href='assets/Rahul-Raushan.pdf?v=11'
    backup.target='_blank'
-   backup.rel='noopener'
+   backup.rel='noopener noreferrer'
   }finally{
    download.disabled=false
   }
