@@ -500,8 +500,9 @@ function loadScript(src){
  }
  return scripts.get(src)
 }
-const form=$('form'),cfg=d.emailjs
-if(cfg.service&&cfg.template&&cfg.publicKey){
+const form=$('form'),contactUrl='https://jgwnfbbvjepunjrxdkcf.supabase.co/functions/v1/contact'
+let lastAttempt=0
+if(form){
  form.hidden=false
  const send=form.querySelector('button'),notice=form.querySelector('output')
  form.addEventListener('invalid',event=>{
@@ -529,22 +530,26 @@ if(cfg.service&&cfg.template&&cfg.publicKey){
   notice.value='Sending…'
   try{
    if(!navigator.onLine)throw new Error('Offline')
-   if(!window.emailjs)await loadScript('email.min.js')
-   // A slow response is not a failed send. Keep the lock until the SDK settles.
+   if(Date.now()-lastAttempt<10000)throw {status:429}
+   // A slow response is not a failed send. Keep the lock until the request settles.
    slowNotice=setTimeout(()=>{
     notice.value='Still waiting for confirmation. Please keep this page open and avoid sending again.'
    },20000)
    submitted=true
-   const result=await emailjs.sendForm(cfg.service,cfg.template,form,{
-    publicKey:cfg.publicKey,blockHeadless:true,limitRate:{throttle:10000}
+   lastAttempt=Date.now()
+   const result=await fetch(contactUrl,{
+    method:'POST',redirect:'error',credentials:'omit',
+    headers:{'Content-Type':'application/json',apikey:'sb_publishable_vYoHa3IDGNczWd-aIEMQFA_LPmztckm'},
+    body:JSON.stringify(Object.fromEntries(new FormData(form)))
    })
+   if(result.status===400){notice.value="Please check your name, email address and message.";return}
    if(result?.status!==200)throw result
    form.reset()
    notice.value='Message sent. Thank you!'
   }catch(error){
    if(error?.status===429)notice.value='Too many requests. Please wait before trying again.'
    else if(submitted)notice.value='Could not confirm sending. Your message is still here. Retrying may send a duplicate.'
-   else notice.value=navigator.onLine?'The form could not load. Please try again or use Gmail.':'You are offline. Reconnect and try again.'
+   else notice.value=navigator.onLine?'Please try again or use Gmail.':'You are offline. Reconnect and try again.'
   }finally{
    clearTimeout(slowNotice)
    fields.forEach(field=>field.readOnly=false)
