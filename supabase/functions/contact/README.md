@@ -1,18 +1,15 @@
-# Contact validation candidate
+# Portfolio contact function (staged)
 
-The only proposed endpoint is POST /functions/v1/contact. OPTIONS handles preflight.
-Run npm ci and node test.mjs in this folder with Node 22 or newer.
-The function accepts a strict JSON object up to 16 KiB. The website honeypot must be empty.
-Validation errors return 400 before provider access. The browser origin check is not authentication.
+The production portfolio still uses the existing browser form. Do not merge this directory into the public Pages root as a deployment mechanism. The server function is deployed separately.
 
-## Cutover checklist
+Run npm ci and node test.mjs in this directory. POST /functions/v1/contact accepts only the four validated fields. OPTIONS supports preflight. The gateway verifies the project key. A publishable key and an Origin header do not authenticate individual visitors.
 
-1. Use a dedicated approved project. Set EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY and EMAILJS_PRIVATE_KEY in server secrets only. Check provider support for server calls. Fix the template recipient in the dashboard. Never put keys in Git or chat.
-2. Configure server-side abuse controls before exposing this public form. Preserve browser throttling as an additional UX measure. The public portfolio has no account identifiers or authentication routes.
-3. Stage the public contact function with a mock sender. For public anonymous requests only this function needs verify_jwt=false. Do not disable JWT checks globally. Test validation, errors, CORS, and delivery with permission.
-4. Run node cutover.mjs PROJECT_REF from this directory on an isolated branch. Review the generated changes to app.js, data.js and index.html. Confirm CSP, slow response handling, and the lack of a direct send fallback. Disable or retire the old public EmailJS template during cutover so direct legacy submissions cannot bypass validation. Enforce server-only sending with the provider before declaring the migration complete.
-5. Do not replace the working site until the above checks succeed. Roll back with the prior Git tag and corresponding provider configuration if needed.
+The database migration allows only service_role to run the limiter. Successful reservations count against fixed windows of three per normalized email in 15 minutes and fifteen total per hour. The database stores keyed email digests and counters, not message bodies. Expired rows are removed on the next reservation. These are abuse controls, not verified account identities. There is no sign-in, password storage or account migration.
 
-## Authentication inventory
+## Pending cutover
 
-No users, password records, private pages or login, registration, recovery or OTP handlers exist. No credentials to migrate. If accounts are introduced later, use managed authentication and server-side authorization from the outset. Do not create or import a local password table. For an external legacy user base, verify identities, invite users via the provider, require a new password and invalidate old sessions before retiring the old system. Never log passwords.
+1. Confirm that the project is active. Free projects may pause when idle. Confirm EmailJS server requests are supported. Configure EMAILJS_PRIVATE_KEY only in the Supabase secrets dashboard. Keep the template recipient fixed. The three values in routing.json are existing public browser identifiers.
+2. Keep verify_jwt enabled. The function accepts a project publishable key in the apikey header. Check preflight and invalid-input responses. Do not send a real test without consent.
+3. Stage the frontend on a clean checkout of the existing portfolio by running node cutover.mjs jgwnfbbvjepunjrxdkcf from this directory. Review app.js, data.js and index.html. Test the staging version with a mock transport and verify delivery with permission before switching traffic. Commit only the frontend files to Pages.
+4. Coordinate server-only provider settings and retirement of the old direct route at cutover. Legacy public identifiers remain in Git history. If needed, provision a fresh server-only template and update routing.json and the function first. Do not disable production delivery in advance.
+5. Keep the previous site and provider settings available for rollback. A rollback to browser delivery requires restoring the provider configuration too.

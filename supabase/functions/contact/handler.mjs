@@ -10,7 +10,7 @@ const origin = "https://rahul82-ss.github.io";
 const headers = {
   "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Headers": "content-type, apikey",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff"
 };

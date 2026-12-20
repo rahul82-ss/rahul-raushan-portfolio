@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 const ref=process.argv[2];
-if (!/^[a-z0-9]{20}$/.test(ref || '')) throw Error('Expected Supabase project ref');
+if (ref !== 'jgwnfbbvjepunjrxdkcf') throw Error('Unexpected project ref');
 const origin='https://'+ref+'.supabase.co';
 const root=new URL('../../../',import.meta.url);
 const file=name=>new URL(name,root);
@@ -17,7 +17,7 @@ delete data.emailjs;
 const next=(js.slice(0,start)+`   lastAttempt=Date.now()
    const result=await fetch(contactUrl,{
     method:'POST',redirect:'error',credentials:'omit',
-    headers:{'Content-Type':'application/json'},
+    headers:{'Content-Type':'application/json',apikey:'sb_publishable_vYoHa3IDGNczWd-aIEMQFA_LPmztckm'},
     body:JSON.stringify(Object.fromEntries(new FormData(form)))
    })
 `+js.slice(end))
