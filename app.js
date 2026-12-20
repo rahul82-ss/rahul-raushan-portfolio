@@ -506,9 +506,14 @@ if(form){
  form.hidden=false
  const send=form.querySelector('[type=submit]'),notice=form.querySelector('output')
  const panel=form.querySelector('#verification'),otp=panel.querySelector('input'),resend=panel.querySelector('button')
+ function feedback(message){
+  notice.value=message
+  notice.scrollIntoView({block:'nearest',behavior:'instant'})
+ }
  function stage(id){
   challenge=id
   panel.hidden=otp.disabled=!id
+  otp.removeAttribute('aria-invalid')
   otp.required=!!id
   otp.value=''
   send.textContent=id?'Verify and send':'Send verification code'
@@ -522,7 +527,7 @@ if(form){
  form.addEventListener('invalid',event=>{
   if(form.querySelector(':invalid')===event.target)notice.value=event.target.name==='reply_to'?'Incorrect email address.':event.target.validationMessage
  },true)
- form.oninput=e=>{if(challenge&&e.target!==otp)stage('');e.target.setCustomValidity('');notice.value=''}
+ form.oninput=e=>{otp.removeAttribute('aria-invalid');if(challenge&&e.target!==otp)stage('');e.target.setCustomValidity('');notice.value=''}
  form.onsubmit=async e=>{
   e.preventDefault()
   if(send.disabled||form.elements.website.value)return
@@ -564,21 +569,33 @@ if(form){
     otp.focus()
     return
    }
-   if(result.status===422){notice.value='Incorrect or expired code. Try again or request a new code.';otp.select();return}
+   if(result.status===422){
+    otp.value=''
+    otp.setAttribute('aria-invalid','true')
+    feedback('Incorrect or expired code. Try again or request a new code.')
+    return
+   }
+   if(verifying && result.status===502){
+    stage('')
+    feedback('Sending could not be confirmed. Your message is still here. The code cannot be reused. Check before retrying with a new code or use Gmail.')
+    return
+   }
    if(result.status===400){notice.value="Please check your name, email address and message.";return}
    if(!verifying||result?.status!==200)throw result
    stage('')
    form.reset()
-   notice.value='Message sent. Thank you!'
+   feedback('Message sent. Thank you!')
   }catch(error){
    if(error?.status===429)notice.value='Too many requests. Please wait before trying again.'
    else if(submitted&&!verifying)notice.value="Could not confirm the code request. Check your address and try again in a minute."
-   else if(submitted)notice.value='Could not confirm sending. Your message is still here. Retrying may send a duplicate.'
+   else if(submitted){stage('');feedback('Connection interrupted. Your message is still here. Check before retrying with a new code to avoid duplicates.')}
    else notice.value=navigator.onLine?'Please try again or use Gmail.':'You are offline. Reconnect and try again.'
   }finally{
    clearTimeout(slowNotice)
    fields.forEach(field=>field.readOnly=false)
    resend.disabled=send.disabled=false
+   if(otp.getAttribute('aria-invalid'))otp.focus()
+   if(notice.value)notice.scrollIntoView({block:'nearest',behavior:'instant'})
   }
  }
 }
