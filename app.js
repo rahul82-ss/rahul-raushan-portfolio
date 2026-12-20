@@ -501,14 +501,28 @@ function loadScript(src){
  return scripts.get(src)
 }
 const form=$('form'),contactUrl='https://jgwnfbbvjepunjrxdkcf.supabase.co/functions/v1/contact'
-let lastAttempt=0
+let challenge='',nextCode=0
 if(form){
  form.hidden=false
- const send=form.querySelector('button'),notice=form.querySelector('output')
+ const send=form.querySelector('[type=submit]'),notice=form.querySelector('output')
+ const panel=form.querySelector('#verification'),otp=panel.querySelector('input'),resend=panel.querySelector('button')
+ function stage(id){
+  challenge=id
+  panel.hidden=otp.disabled=!id
+  otp.required=!!id
+  otp.value=''
+  send.textContent=id?'Verify and send':'Send verification code'
+ }
+ resend.onclick=()=>{
+  if(send.disabled)return
+  if(Date.now()<nextCode){notice.value='Please wait '+Math.ceil((nextCode-Date.now())/1000)+' seconds before requesting another code.';return}
+  stage('')
+  form.requestSubmit()
+ }
  form.addEventListener('invalid',event=>{
-  if(form.querySelector(':invalid')===event.target)notice.value=event.target.validationMessage
+  if(form.querySelector(':invalid')===event.target)notice.value=event.target.name==='reply_to'?'Incorrect email address.':event.target.validationMessage
  },true)
- form.oninput=e=>{e.target.setCustomValidity('');notice.value=''}
+ form.oninput=e=>{if(challenge&&e.target!==otp)stage('');e.target.setCustomValidity('');notice.value=''}
  form.onsubmit=async e=>{
   e.preventDefault()
   if(send.disabled||form.elements.website.value)return
@@ -519,41 +533,52 @@ if(form){
   }
   const address=form.elements.reply_to
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.value)){
-   address.setCustomValidity('Enter a complete email address.')
+   address.setCustomValidity('Incorrect email address.')
    address.reportValidity()
    return
   }
-  send.disabled=true
+  const verifying=!!challenge
+  resend.disabled=send.disabled=true
   let slowNotice,submitted=false
   const fields=form.querySelectorAll('[required]')
   fields.forEach(field=>field.readOnly=true)
-  notice.value='Sending…'
+  notice.value=verifying?'Verifying and sending…':'Requesting a code…'
   try{
    if(!navigator.onLine)throw new Error('Offline')
-   if(Date.now()-lastAttempt<10000)throw {status:429}
+   const id=challenge||crypto.randomUUID()
    // A slow response is not a failed send. Keep the lock until the request settles.
    slowNotice=setTimeout(()=>{
     notice.value='Still waiting for confirmation. Please keep this page open and avoid sending again.'
    },20000)
    submitted=true
-   lastAttempt=Date.now()
+
    const result=await fetch(contactUrl,{
     method:'POST',redirect:'error',credentials:'omit',
     headers:{'Content-Type':'application/json',apikey:'sb_publishable_vYoHa3IDGNczWd-aIEMQFA_LPmztckm'},
-    body:JSON.stringify(Object.fromEntries(new FormData(form)))
+    body:JSON.stringify({...Object.fromEntries(new FormData(form)),challenge:id,...(verifying?{action:'verify',code:otp.value}:{action:'request'})})
    })
+   if(!verifying&&result.status===202){
+    nextCode=Date.now()+60000
+    stage(id)
+    notice.value='Check your inbox or spam folder for a code. It expires in 10 minutes.'
+    otp.focus()
+    return
+   }
+   if(result.status===422){notice.value='Incorrect or expired code. Try again or request a new code.';otp.select();return}
    if(result.status===400){notice.value="Please check your name, email address and message.";return}
-   if(result?.status!==200)throw result
+   if(!verifying||result?.status!==200)throw result
+   stage('')
    form.reset()
    notice.value='Message sent. Thank you!'
   }catch(error){
    if(error?.status===429)notice.value='Too many requests. Please wait before trying again.'
+   else if(submitted&&!verifying)notice.value="Could not confirm the code request. Check your address and try again in a minute."
    else if(submitted)notice.value='Could not confirm sending. Your message is still here. Retrying may send a duplicate.'
    else notice.value=navigator.onLine?'Please try again or use Gmail.':'You are offline. Reconnect and try again.'
   }finally{
    clearTimeout(slowNotice)
    fields.forEach(field=>field.readOnly=false)
-   send.disabled=false
+   resend.disabled=send.disabled=false
   }
  }
 }
