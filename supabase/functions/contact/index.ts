@@ -40,13 +40,27 @@ Deno.serve((request: Request) => contact(request, async (fields: Record<string,s
   if (!await permit(fields,code)) return issuing ? 429 : 422;
   const {from_name,reply_to,message}=fields;
   const params=issuing ? {email:reply_to,passcode:code} : {from_name,reply_to,message};
-  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+  const deliver = () => fetch('https://api.emailjs.com/api/v1.0/email/send', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
     body: JSON.stringify({
       service_id: routing.service, template_id: issuing ? 'template_nqtsb7c' : routing.template,
       user_id: routing.publicKey, accessToken, template_params: params
     })
   });
-  await response.body?.cancel();
+  // Only a definite rate-limit rejection is safe to retry.
+  let response;
+  try {
+    response=await deliver();
+    if(response.status===429){
+      await response.body?.cancel();
+      await new Promise(resolve=>setTimeout(resolve,1500));
+      response=await deliver();
+    }
+  } catch {
+    console.warn('contact transport unavailable',fields.action);
+    return 502;
+  }
+  if(response.status!==200) console.warn('contact provider status',fields.action,response.status);
+  response.body?.cancel().catch(()=>{});
   return response.status===200 ? (issuing ? 202 : 200) : 502;
 }));

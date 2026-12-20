@@ -29,3 +29,13 @@ assert.equal(sent,0)
 await run(check,200)
 assert.equal(sent,1)
 console.log('passed')
+let calls=0
+const original=globalThis.fetch
+globalThis.fetch=async(url,o)=>url.includes('/rpc/')?original(url,o):new Response('',{status:++calls===1?429:200})
+await run(check,200)
+assert.equal(calls,2)
+calls=0
+globalThis.fetch=async(url,o)=>{if(url.includes('/rpc/'))return original(url,o);calls++;throw Error()}
+await run(check,502)
+assert.equal(calls,1)
+console.log('recovery passed')
