@@ -204,6 +204,10 @@ html body :is(button:not(.zoom),.outline,.solid):active{
 #contact form :is(input,textarea){background:var(--frost);border:1px solid var(--line);border-radius:14px;color:var(--ink);margin:6px 0 0;resize:vertical}
 #contact form button{justify-self:start;font-size:16px}
 #contact form button:disabled{opacity:.65;cursor:wait}
+#verification:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#verification label{display:block;min-width:0}
+#verification input{display:block}
+@media(max-width:759px){#contact #resend,#contact #verification:not([hidden])+button{width:100%;min-height:48px;justify-content:center}}
 @media(min-width:760px){#contact form label:nth-child(-n+2){grid-column:auto}}
 
 .skip{position:fixed;top:8px;left:8px;z-index:10;padding:12px;background:var(--paper);transform:translateY(-150%)}
